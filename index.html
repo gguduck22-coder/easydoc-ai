@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쉬운말 AI — 어려운 계약서·안내문 3줄 해석</title>
+<meta name="description" content="전월세 계약서, 알바 근로계약서, 병원 안내문, 휴대폰 약정서를 붙여넣으면 3줄 요약·독소조항 경고·할 일 체크리스트·일정 캘린더 파일까지 한 번에 만들어 주는 웹앱입니다.">
+<meta name="theme-color" content="#0f766e">
+<style>
+/* ============ 기본 ============ */
+:root{
+  --ink:#152b28; --ink2:#405a55; --ink3:#6c817c;
+  --paper:#f5f7f3; --card:#ffffff; --line:#e2e8df; --line2:#cfd9cc;
+  --brand:#0f766e; --brand-dark:#0b4f49; --brand-soft:#e6f4f0; --brand-tint:#f0f9f6;
+  --amber:#f59e0b; --amber-soft:#fff4dd;
+  --red:#c8372d; --red-soft:#fdecea;
+  --green:#15803d; --green-soft:#e8f6ec;
+  --shadow:0 1px 2px rgba(18,40,36,.05), 0 8px 24px -12px rgba(18,40,36,.18);
+  --shadow-lg:0 2px 4px rgba(18,40,36,.06), 0 22px 48px -22px rgba(18,40,36,.28);
+  --r:18px;
+  --fs:16px;
+}
+*{box-sizing:border-box}
+html{font-size:var(--fs); -webkit-text-size-adjust:100%}
+html.large{--fs:20px}
+html.large .wrap{max-width:1180px}
+body{
+  margin:0; color:var(--ink); background:var(--paper);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",system-ui,"Segoe UI",Roboto,sans-serif;
+  line-height:1.65; letter-spacing:-.01em;
+  -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(circle at 12% -10%, rgba(15,118,110,.10), transparent 45%),
+    radial-gradient(circle at 92% 0%, rgba(245,158,11,.10), transparent 40%),
+    radial-gradient(rgba(15,118,110,.055) 1px, transparent 1px);
+  background-size:auto,auto,22px 22px;
+  background-attachment:fixed, fixed, fixed;
+}
+h1,h2,h3,h4{margin:0; line-height:1.32; letter-spacing:-.02em}
+p{margin:0}
+a{color:var(--brand); text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit; color:inherit; cursor:pointer}
+:focus-visible{outline:3px solid #0f766e; outline-offset:2px; border-radius:8px}
+.sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0}
+.skip{position:absolute; left:-9999px; top:8px; background:#fff; padding:10px 16px; border-radius:10px; z-index:200}
+.skip:focus{left:8px}
+.wrap{max-width:1160px; margin:0 auto; padding:0 20px}
+
+/* ============ 상단바 ============ */
+.topbar{
+  position:sticky; top:0; z-index:60;
+  background:rgba(245,247,243,.86); backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(15,118,110,.14);
+}
+.topbar .wrap{display:flex; align-items:center; gap:14px; min-height:72px; flex-wrap:wrap}
+.brand{display:flex; align-items:center; gap:12px; margin-right:auto; padding:10px 0}
+.mark{
+  width:44px; height:44px; border-radius:13px; flex:none;
+  background:linear-gradient(145deg,#0f766e,#0b4f49);
+  color:#fff; display:grid; place-items:center; font-weight:800; font-size:1.25rem;
+  box-shadow:0 6px 16px -6px rgba(11,79,73,.7), inset 0 1px 0 rgba(255,255,255,.25);
+  letter-spacing:-.04em;
+}
+.brand h1{font-size:1.24rem; font-weight:800; letter-spacing:-.03em}
+.brand p{font-size:.8rem; color:var(--ink3); margin-top:1px}
+.tools{display:flex; gap:8px; flex-wrap:wrap; padding:10px 0}
+.tool{
+  display:inline-flex; align-items:center; gap:6px;
+  border:1px solid var(--line2); background:#fff; color:var(--ink2);
+  padding:9px 13px; border-radius:11px; font-size:.88rem; font-weight:600;
+  min-height:42px; transition:.15s;
+}
+.tool:hover{border-color:var(--brand); color:var(--brand); transform:translateY(-1px)}
+.tool[aria-pressed="true"]{background:var(--brand); border-color:var(--brand); color:#fff}
+.tool .ico{font-size:1rem; line-height:1}
+
+/* ============ 히어로 ============ */
+.hero{padding:34px 0 8px}
+.hero h2{font-size:clamp(1.55rem,3.6vw,2.35rem); font-weight:850; letter-spacing:-.035em; line-height:1.24}
+.hero h2 .hl{color:var(--brand); position:relative; white-space:nowrap}
+.hero h2 .hl:after{content:""; position:absolute; left:0; right:0; bottom:.06em; height:.34em; background:var(--amber); opacity:.28; border-radius:4px; z-index:-1}
+.hero p.lead{margin-top:12px; color:var(--ink2); max-width:62ch; font-size:1rem}
+.pills{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px}
+.pill{font-size:.8rem; font-weight:650; padding:6px 12px; border-radius:999px; background:#fff; border:1px solid var(--line2); color:var(--ink2)}
+.pill b{color:var(--brand); font-weight:800}
+
+/* ============ 입력 ============ */
+.panel{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--r);
+  box-shadow:var(--shadow); padding:22px; margin-top:22px;
+}
+.panel-head{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:14px}
+.panel-head h3{font-size:1.08rem; font-weight:800}
+.panel-head .sub{font-size:.83rem; color:var(--ink3)}
+.step{
+  display:inline-grid; place-items:center; width:24px; height:24px; border-radius:8px; flex:none;
+  background:var(--brand-soft); color:var(--brand-dark); font-size:.78rem; font-weight:800;
+}
+.samples{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px}
+.sample{
+  text-align:left; background:#fff; border:1px solid var(--line2); border-radius:13px;
+  padding:12px 12px 11px; transition:.15s; display:flex; gap:9px; align-items:flex-start; min-height:72px;
+}
+.sample:hover{border-color:var(--brand); background:var(--brand-tint); transform:translateY(-2px); box-shadow:var(--shadow)}
+.sample .em{font-size:1.3rem; line-height:1.2; flex:none}
+.sample b{display:block; font-size:.9rem; font-weight:750; letter-spacing:-.02em}
+.sample span{display:block; font-size:.75rem; color:var(--ink3); margin-top:2px; line-height:1.45}
+textarea{
+  width:100%; min-height:190px; resize:vertical; padding:16px 16px;
+  border:1.5px solid var(--line2); border-radius:14px; background:#fcfdfb;
+  font:inherit; font-size:.92rem; line-height:1.75; color:var(--ink);
+  transition:.15s;
+}
+textarea:focus{border-color:var(--brand); background:#fff; box-shadow:0 0 0 4px rgba(15,118,110,.10); outline:none}
+textarea::placeholder{color:#93a39e}
+.input-foot{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px}
+.field{display:inline-flex; align-items:center; gap:8px; font-size:.85rem; color:var(--ink2)}
+select{
+  font:inherit; font-size:.87rem; padding:9px 12px; border-radius:10px;
+  border:1px solid var(--line2); background:#fff; color:var(--ink); min-height:42px;
+}
+.counter{margin-left:auto; font-size:.78rem; color:var(--ink3); font-variant-numeric:tabular-nums}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  border-radius:12px; padding:12px 20px; font-weight:750; font-size:.95rem;
+  border:1px solid var(--line2); background:#fff; color:var(--ink2); min-height:48px;
+  transition:.15s;
+}
+.btn:hover{border-color:var(--brand); color:var(--brand-dark); transform:translateY(-1px)}
+.btn.primary{
+  background:linear-gradient(150deg,#12867c,#0b5d55); color:#fff; border:none;
+  box-shadow:0 10px 22px -12px rgba(11,93,85,.95), inset 0 1px 0 rgba(255,255,255,.18);
+  padding:14px 26px; font-size:1.02rem; font-weight:800; letter-spacing:-.02em;
+}
+.btn.primary:hover{transform:translateY(-2px); box-shadow:0 16px 28px -14px rgba(11,93,85,1)}
+.btn.primary:disabled{opacity:.6; cursor:progress; transform:none}
+.btn.sm{padding:8px 12px; min-height:36px; font-size:.8rem; border-radius:9px; font-weight:650}
+.btn.ghost{background:transparent; border-color:transparent; color:var(--ink3)}
+.btn.ghost:hover{background:var(--brand-soft); color:var(--brand-dark)}
+.note{margin-top:12px; font-size:.79rem; color:var(--ink3); display:flex; gap:6px; align-items:flex-start}
+.note .ico{flex:none}
+
+/* ============ 결과 공통 ============ */
+#result{margin-top:26px; scroll-margin-top:90px}
+.result-bar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px}
+.result-bar h2{font-size:1.22rem; font-weight:850; letter-spacing:-.03em}
+.result-bar .spacer{margin-left:auto}
+.meta{display:flex; gap:6px; flex-wrap:wrap}
+.chip{font-size:.74rem; font-weight:650; padding:5px 10px; border-radius:8px; background:#fff; border:1px solid var(--line); color:var(--ink3); font-variant-numeric:tabular-nums}
+.chip b{color:var(--ink); font-weight:800}
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--r);
+  box-shadow:var(--shadow); padding:24px; margin-bottom:16px; position:relative; overflow:hidden;
+}
+.card > .card-head{display:flex; align-items:center; gap:10px; margin-bottom:16px; flex-wrap:wrap}
+.card h3{font-size:1.05rem; font-weight:820; letter-spacing:-.025em}
+.card .lead{font-size:.83rem; color:var(--ink3); margin-top:-6px; margin-bottom:14px}
+.badge{font-size:.72rem; font-weight:800; padding:4px 9px; border-radius:7px; letter-spacing:.01em}
+
+/* 요약 */
+.summary{border-left:6px solid var(--brand); background:linear-gradient(180deg,#fbfdfa,#fff 40%)}
+.sline{display:flex; gap:14px; padding:14px 0; border-bottom:1px dashed var(--line)}
+.sline:last-child{border-bottom:none; padding-bottom:2px}
+.sline .num{
+  flex:none; width:30px; height:30px; border-radius:10px; display:grid; place-items:center;
+  background:var(--brand-soft); color:var(--brand-dark); font-weight:850; font-size:.92rem;
+  font-variant-numeric:tabular-nums;
+}
+.sline p{font-size:1.06rem; font-weight:650; line-height:1.6; letter-spacing:-.025em}
+html.large .sline p{font-size:1.1rem}
+.sline p em{font-style:normal; background:linear-gradient(transparent 62%, #ffe8a8 62%); font-weight:800}
+.sline .why{display:block; font-size:.8rem; font-weight:500; color:var(--ink3); margin-top:3px; letter-spacing:0}
+.sum-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; padding-top:16px; border-top:1px solid var(--line)}
+.speak-btn.on{background:var(--brand); color:#fff; border-color:var(--brand)}
+
+/* 위험 카드 */
+.risks{display:grid; gap:12px}
+.risk{
+  border:1px solid var(--line); border-radius:14px; padding:16px 18px 16px 20px;
+  background:#fff; position:relative; overflow:hidden;
+}
+.risk:before{content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--line2)}
+.risk.high:before{background:var(--red)} .risk.mid:before{background:var(--amber)} .risk.low:before{background:#9ba9a4}
+.risk.high{background:linear-gradient(90deg,#fdf3f2,#fff 42%)}
+.risk.mid{background:linear-gradient(90deg,#fffaf0,#fff 42%)}
+.risk-top{display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:8px}
+.risk-top h4{font-size:.99rem; font-weight:800; letter-spacing:-.02em}
+.risk.high .badge{background:var(--red-soft); color:#96271f}
+.risk.mid .badge{background:var(--amber-soft); color:#8a5a00}
+.risk.low .badge{background:#eef1f0; color:#5a6b66}
+.risk .quote{
+  margin:0 0 9px; padding:10px 12px; border-radius:9px; background:#f7f9f6;
+  border-left:3px solid var(--line2); font-size:.82rem; color:var(--ink3); line-height:1.65;
+}
+.risk .quote:before{content:"원문 · "; font-weight:800; color:#8fa09a; font-size:.74rem}
+.risk .plain{font-size:.94rem; font-weight:600; color:var(--ink); line-height:1.62}
+.risk .plain:before{content:"쉬운 말 · "; font-weight:800; color:var(--brand); font-size:.78rem}
+.risk .law{margin-top:7px; font-size:.79rem; color:var(--ink2); background:var(--brand-tint); border-radius:8px; padding:7px 10px}
+
+/* 체크리스트 */
+.progress{display:flex; align-items:center; gap:10px; margin-bottom:14px; font-size:.8rem; color:var(--ink3); font-weight:700}
+.progress .bar{flex:1; height:8px; border-radius:99px; background:#edf1ec; overflow:hidden; max-width:260px}
+.progress .bar i{display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#12867c,#5cbfa8); transition:width .3s}
+.todo{
+  display:flex; gap:12px; align-items:flex-start; padding:12px 12px; border-radius:12px;
+  border:1px solid var(--line); margin-bottom:8px; background:#fff; transition:.15s; cursor:pointer;
+  min-height:52px;
+}
+.todo:hover{border-color:var(--brand); background:var(--brand-tint)}
+.todo input{position:absolute; opacity:0; width:1px; height:1px}
+.todo .box{
+  flex:none; width:24px; height:24px; border-radius:7px; border:2px solid var(--line2);
+  background:#fff; display:grid; place-items:center; margin-top:1px; transition:.15s;
+}
+.todo .box:after{content:""; width:11px; height:6px; border-left:2.5px solid #fff; border-bottom:2.5px solid #fff; transform:rotate(-45deg) scale(.4); opacity:0; transition:.15s; margin-top:-2px}
+.todo .txt{font-size:.94rem; font-weight:600; line-height:1.55}
+.todo .txt small{display:block; font-weight:500; color:var(--ink3); font-size:.78rem; margin-top:2px; letter-spacing:0}
+.todo input:checked ~ .box{background:var(--brand); border-color:var(--brand)}
+.todo input:checked ~ .box:after{opacity:1; transform:rotate(-45deg) scale(1)}
+.todo input:checked ~ .txt{text-decoration:line-through; color:#8ea19b}
+.todo input:focus-visible ~ .box{outline:3px solid var(--brand); outline-offset:2px}
+
+/* 일정 */
+.dates{display:grid; gap:8px}
+.daterow{
+  display:flex; gap:14px; align-items:center; padding:13px 14px; border:1px solid var(--line);
+  border-radius:12px; background:#fff; flex-wrap:wrap;
+}
+.daterow .when{
+  flex:none; min-width:104px; text-align:center; border-radius:10px; padding:7px 10px;
+  background:var(--brand-soft); color:var(--brand-dark); font-weight:800; font-size:.85rem;
+  font-variant-numeric:tabular-nums; line-height:1.35;
+}
+.daterow .when small{display:block; font-weight:650; font-size:.7rem; color:#4d7d76; letter-spacing:0}
+.daterow .what{flex:1; min-width:180px}
+.daterow .what b{display:block; font-size:.94rem; font-weight:750; letter-spacing:-.02em}
+.daterow .what span{display:block; font-size:.79rem; color:var(--ink3); margin-top:1px; line-height:1.5}
+.daterow .rel{background:var(--amber-soft); color:#8a5a00}
+.money{display:flex; gap:10px; flex-wrap:wrap; margin-top:4px}
+.money .m{border:1px solid var(--line); border-radius:12px; padding:11px 15px; background:#fbfdfa; min-width:150px}
+.money .m b{display:block; font-size:1.02rem; font-weight:800; letter-spacing:-.03em; font-variant-numeric:tabular-nums}
+.money .m span{font-size:.76rem; color:var(--ink3); font-weight:650}
+
+/* 용어 */
+.terms{display:flex; gap:8px; flex-wrap:wrap}
+.term{border:1px solid var(--line2); background:#fff; border-radius:999px; padding:7px 14px; font-size:.82rem; font-weight:700; color:var(--ink2)}
+.term:hover{border-color:var(--brand); color:var(--brand-dark); background:var(--brand-tint)}
+.term[open]{border-radius:14px; width:100%}
+.term summary{list-style:none; cursor:pointer}
+.term summary::-webkit-details-marker{display:none}
+.term p{margin-top:8px; font-size:.85rem; font-weight:500; color:var(--ink2); line-height:1.62}
+
+/* 빈 상태 */
+.empty{text-align:center; padding:26px 10px; color:var(--ink3); font-size:.9rem}
+
+/* ============ 하단 안내 ============ */
+.howto{margin:30px 0 0}
+.howto .grid{display:grid; grid-template-columns:repeat(3,1fr); gap:12px}
+.howto .h{
+  background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 17px;
+  box-shadow:var(--shadow);
+}
+.howto .h .n{font-size:.72rem; font-weight:850; color:var(--brand); letter-spacing:.08em}
+.howto .h h4{font-size:.94rem; font-weight:800; margin:5px 0 4px}
+.howto .h p{font-size:.82rem; color:var(--ink2); line-height:1.6}
+.disclaimer{margin:26px 0 10px; padding:15px 17px; border-radius:13px; background:#fbf7ec; border:1px solid #efe1c2; font-size:.82rem; color:#6b5525; line-height:1.7}
+.disclaimer b{color:#5a4517}
+
+/* ============ 푸터 ============ */
+footer.site{border-top:1px solid var(--line); margin-top:30px; padding:26px 0 40px; color:var(--ink3); font-size:.8rem}
+footer.site .wrap{display:flex; gap:14px; flex-wrap:wrap; align-items:center}
+footer.site .links{display:flex; gap:14px; margin-left:auto; flex-wrap:wrap}
+footer.site a{color:var(--ink2); font-weight:600}
+
+/* ============ 모달 ============ */
+.overlay{
+  position:fixed; inset:0; background:rgba(14,32,29,.5); backdrop-filter:blur(3px);
+  display:none; place-items:center; z-index:100; padding:20px;
+}
+.overlay.open{display:grid}
+.modal{
+  background:#fff; border-radius:20px; max-width:680px; width:100%; max-height:86vh; overflow:auto;
+  box-shadow:var(--shadow-lg); padding:28px; animation:pop .18s ease-out;
+}
+@keyframes pop{from{transform:translateY(10px) scale(.985); opacity:0} to{transform:none; opacity:1}}
+.modal h3{font-size:1.2rem; font-weight:850; letter-spacing:-.03em; margin-bottom:6px}
+.modal .sub{color:var(--ink3); font-size:.86rem; margin-bottom:18px}
+.modal h4{font-size:.94rem; font-weight:800; margin:18px 0 7px; color:var(--brand-dark)}
+.modal p, .modal li{font-size:.9rem; color:var(--ink2); line-height:1.72}
+.modal ul, .modal ol{margin:6px 0; padding-left:20px}
+.modal .close-row{display:flex; justify-content:flex-end; margin-top:22px; gap:8px}
+.x{position:absolute; top:14px; right:14px; border:none; background:#f1f4f0; width:36px; height:36px; border-radius:10px; font-size:1.1rem; color:var(--ink2)}
+.form-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0}
+.form-row label{font-size:.85rem; font-weight:700; min-width:88px; color:var(--ink2)}
+.form-row input[type=text], .form-row input[type=password]{
+  flex:1; min-width:200px; padding:11px 13px; border:1px solid var(--line2); border-radius:10px; font:inherit; font-size:.9rem;
+}
+.kbd{display:inline-block; padding:1px 6px; border:1px solid var(--line2); border-bottom-width:2px; border-radius:6px; font-size:.8em; background:#fbfdfa; color:var(--ink2); font-weight:700}
+.status{font-size:.82rem; font-weight:700; padding:8px 12px; border-radius:9px; margin-top:10px; display:none}
+.status.show{display:block}
+.status.ok{background:var(--green-soft); color:#146c33}
+.status.err{background:var(--red-soft); color:#96271f}
+
+/* 토스트 */
+.toast{
+  position:fixed; left:50%; bottom:26px; transform:translate(-50%,20px); z-index:200;
+  background:#15302c; color:#fff; padding:12px 20px; border-radius:12px; font-size:.88rem; font-weight:650;
+  box-shadow:var(--shadow-lg); opacity:0; pointer-events:none; transition:.22s;
+}
+.toast.show{opacity:1; transform:translate(-50%,0)}
+
+/* ============ 반응형 ============ */
+@media (max-width:880px){
+  .samples{grid-template-columns:repeat(2,1fr)}
+  .howto .grid{grid-template-columns:1fr}
+  .hero{padding:24px 0 4px}
+  .panel,.card{padding:18px; border-radius:16px}
+  .brand p{display:none}
+  .topbar .wrap{min-height:64px}
+  html.large .samples{grid-template-columns:1fr}
+}
+@media (max-width:520px){
+  .tools{gap:6px; width:100%; padding-top:0; padding-bottom:10px}
+  .tool{flex:1; justify-content:center; font-size:.82rem; padding:9px 8px}
+  .counter{display:none}
+  .btn.primary{width:100%}
+  .input-foot .field{width:100%}
+  .result-bar .spacer{display:none}
+  .daterow .when{min-width:0; width:100%; display:flex; gap:8px; align-items:baseline; justify-content:center}
+  .daterow .when small{display:inline}
+  .sline p{font-size:1rem}
+}
+
+/* ============ 인쇄 ============ */
+@media print{
+  @page{margin:14mm}
+  body{background:#fff !important; background-image:none !important; font-size:11pt}
+  .topbar,.hero .pills,.panel,.no-print,.overlay,.toast,footer.site,.howto,.hero p.lead{display:none !important}
+  .hero{padding:0 0 6px}
+  .card{box-shadow:none; break-inside:avoid; border:1px solid #ccc; margin-bottom:10px; padding:14px}
+  .risk{break-inside:avoid}
+  .todo input:checked ~ .box{background:#444; border-color:#444}
+  #result{margin-top:0}
+  .print-only{display:block !important}
+}
+.print-only{display:none}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 바로 가기</a>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">쉬</div>
+      <div>
+        <h1>쉬운말 AI</h1>
+        <p>어려운 계약서·안내문, 3줄로 읽어드려요</p>
+      </div>
+    </div>
+    <div class="tools">
+      <button class="tool" id="fontBtn" aria-pressed="false" title="어르신·저시력자를 위한 큰 글씨 모드">
+        <span class="ico" aria-hidden="true">가</span><span>큰 글씨</span>
+      </button>
+      <button class="tool" id="speakAllBtn">
+        <span class="ico" aria-hidden="true">🔊</span><span>읽어주기</span>
+      </button>
+      <button class="tool" id="aiBtn">
+        <span class="ico" aria-hidden="true">⚙</span><span>AI 설정</span>
+      </button>
+      <button class="tool" id="helpBtn">
+        <span class="ico" aria-hidden="true">?</span><span>사용 안내</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <section class="hero">
+      <h2>어려운 문서, 이제 <span class="hl">3줄</span>이면 충분해요</h2>
+      <p class="lead">전월세 계약서, 알바 근로계약서, 병원 안내문, 휴대폰 약정서를 붙여넣어 보세요.
+        핵심 3줄, 놓치면 손해 보는 조항, 해야 할 일, 다가오는 기한까지 한 번에 정리해 드립니다.</p>
+      <div class="pills">
+        <span class="pill">🔒 <b>서버 전송 없음</b> · 브라우저에서 바로</span>
+        <span class="pill">⏱ <b>3초</b> 분석</span>
+        <span class="pill">📅 캘린더 <b>.ics</b> 저장</span>
+        <span class="pill">👵 <b>큰 글씨 · 읽어주기</b></span>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="inputTitle">
+      <div class="panel-head">
+        <span class="step" aria-hidden="true">1</span>
+        <h3 id="inputTitle">문서를 붙여넣으세요</h3>
+        <span class="sub">아래 예시를 눌러 바로 체험할 수도 있어요</span>
+      </div>
+
+      <div class="samples" role="group" aria-label="실전 예시 문서">
+        <button class="sample" data-sample="rent">
+          <span class="em" aria-hidden="true">🏠</span>
+          <span><b>원룸 월세 계약서</b><span>보증금 1,000만 · 자동갱신 조항</span></span>
+        </button>
+        <button class="sample" data-sample="work">
+          <span class="em" aria-hidden="true">☕</span>
+          <span><b>알바 근로계약서</b><span>시급 10,500원 · 교육비 공제</span></span>
+        </button>
+        <button class="sample" data-sample="medical">
+          <span class="em" aria-hidden="true">🏥</span>
+          <span><b>병원 시술 안내문</b><span>복약 · 재방문일 · 금지사항</span></span>
+        </button>
+        <button class="sample" data-sample="telecom">
+          <span class="em" aria-hidden="true">📱</span>
+          <span><b>휴대폰 개통 약정서</b><span>24개월 약정 · 자동 갱신</span></span>
+        </button>
+      </div>
+
+      <label class="sr-only" for="doc">분석할 문서 내용</label>
+      <textarea id="doc" placeholder="예) 제2조 (보증금 및 차임) 보증금은 금 10,000,000원으로 하며, 월 차임은 금 550,000원으로 한다. 차임은 매월 25일까지 입금하여야 한다. …"></textarea>
+
+      <div class="input-foot">
+        <div class="field">
+          <label for="docType">문서 종류</label>
+          <select id="docType">
+            <option value="auto" selected>자동 판별</option>
+            <option value="rent">전월세 계약서</option>
+            <option value="work">근로계약서</option>
+            <option value="medical">병원·시술 안내문</option>
+            <option value="telecom">통신 약정서</option>
+            <option value="general">기타 공고·안내문</option>
+          </select>
+        </div>
+        <span class="counter" id="counter">0자</span>
+        <button class="btn ghost sm" id="clearBtn" type="button">지우기</button>
+        <button class="btn primary" id="analyzeBtn" type="button">
+          <span aria-hidden="true">✨</span> 3줄로 해석하기
+        </button>
+      </div>
+      <p class="note"><span class="ico" aria-hidden="true">🔒</span>
+        입력한 문서는 외부로 전송되지 않고 이 브라우저 안에서만 분석됩니다. (AI 키를 직접 연결한 경우에만 해당 AI로 전송)</p>
+    </section>
+
+    <section id="result" hidden aria-live="polite">
+      <div class="result-bar">
+        <h2>해석 결과</h2>
+        <span class="chip" id="typeChip">유형</span>
+        <span class="spacer"></span>
+        <div class="meta">
+          <span class="chip">문장 <b id="mSent">0</b></span>
+          <span class="chip">주의 <b id="mRisk">0</b></span>
+          <span class="chip">일정 <b id="mDate">0</b></span>
+          <span class="chip">할 일 <b id="mTodo">0</b></span>
+        </div>
+      </div>
+
+      <!-- 3줄 요약 -->
+      <article class="card summary" id="summaryCard">
+        <div class="card-head">
+          <h3>① 3줄 핵심 요약</h3>
+          <span class="badge" id="engineBadge" style="background:var(--brand-soft); color:var(--brand-dark)">규칙 엔진</span>
+        </div>
+        <div id="summaryLines"></div>
+        <div class="sum-actions no-print">
+          <button class="btn sm" id="speakBtn" type="button"><span aria-hidden="true">🔊</span> 읽어주기</button>
+          <button class="btn sm" id="copyBtn" type="button"><span aria-hidden="true">📋</span> 복사</button>
+          <button class="btn sm" id="printBtn" type="button"><span aria-hidden="true">🖨</span> 인쇄 / PDF</button>
+        </div>
+      </article>
+
+      <!-- 위험 조항 -->
+      <article class="card" id="riskCard">
+        <div class="card-head">
+          <h3>② 놓치면 손해 보는 조항</h3>
+          <span class="chip" id="riskCountChip">0개</span>
+        </div>
+        <p class="lead">위험도가 높은 순서로 정리했어요. 원문과 쉬운 말을 나란히 확인하세요.</p>
+        <div class="risks" id="riskList"></div>
+      </article>
+
+      <!-- 체크리스트 -->
+      <article class="card" id="todoCard">
+        <div class="card-head">
+          <h3>③ 해야 할 일 체크리스트</h3>
+          <span class="chip">자동 저장</span>
+        </div>
+        <div class="progress no-print">
+          <span id="progText">0 / 0 완료</span>
+          <span class="bar"><i id="progBar"></i></span>
+          <button class="btn ghost sm" id="resetTodo" type="button">초기화</button>
+        </div>
+        <div id="todoList"></div>
+      </article>
+
+      <!-- 일정 -->
+      <article class="card" id="dateCard">
+        <div class="card-head">
+          <h3>④ 날짜·기한</h3>
+          <button class="btn sm no-print" id="icsAllBtn" type="button"><span aria-hidden="true">📅</span> 캘린더에 모두 저장 (.ics)</button>
+        </div>
+        <p class="lead">버튼 한 번으로 휴대폰 캘린더에 일정이 등록돼요.</p>
+        <div class="dates" id="dateList"></div>
+        <div id="moneyWrap" style="margin-top:18px">
+          <h4 style="font-size:.9rem; font-weight:800; margin-bottom:8px; color:var(--brand-dark)">금액 정보</h4>
+          <div class="money" id="moneyList"></div>
+        </div>
+      </article>
+
+      <!-- 어려운 말 -->
+      <article class="card" id="termCard">
+        <div class="card-head">
+          <h3>⑤ 어려운 말 풀이</h3>
+        </div>
+        <p class="lead">문서에 나온 어려운 단어를 눌러 뜻을 확인하세요.</p>
+        <div class="terms" id="termList"></div>
+      </article>
+    </section>
+
+    <!-- 작동 원리 섹션 -->
+    <section class="howto" id="howto">
+      <div class="panel-head" style="margin-bottom:12px">
+        <span class="step" aria-hidden="true">i</span>
+        <h3>생성형 AI 활용 &amp; 작동 원리</h3>
+      </div>
+      <div class="grid">
+        <div class="h">
+          <div class="n">STEP 1 · 입력</div>
+          <h4>문서를 그대로 붙여넣기</h4>
+          <p>사진 촬영 없이 계약서·안내문 텍스트를 붙여넣으면 바로 시작됩니다. 입력 내용은 서버로 보내지 않습니다.</p>
+        </div>
+        <div class="h">
+          <div class="n">STEP 2 · 분석</div>
+          <h4>한국어 문서 전용 규칙 엔진</h4>
+          <p>계약·행정·의료·통신 문서의 패턴 사전(450여 개 표현)으로 날짜·금액·의무·위험 조항을 찾아냅니다. 여기에 생성형 AI(OpenAI·Gemini)를 선택적으로 연결하면 문장을 더 자연스러운 쉬운 말로 다듬습니다.</p>
+        </div>
+        <div class="h">
+          <div class="n">STEP 3 · 출력</div>
+          <h4>요약·경고·할 일·일정으로</h4>
+          <p>찾아낸 정보를 3줄 요약, 위험도별 경고 카드, 체크리스트, 캘린더 파일(.ics)로 바꿔 보여줍니다. 읽어주기·큰 글씨·인쇄까지 지원합니다.</p>
+        </div>
+      </div>
+      <div class="disclaimer">
+        <b>꼭 알아두세요.</b> 쉬운말 AI는 문서 이해를 돕는 <b>참고 도구</b>이며 법률·의료·세무 자문이 아닙니다.
+        중요한 계약은 전문가(변호사·노무사·의사)와 상담하시고, 원문 조항을 반드시 함께 확인하세요.
+        AI가 찾은 내용은 원문에 근거하지만 모든 조항을 완벽히 찾아내지는 못할 수 있습니다.
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>쉬운말 AI (EasyDoc AI) · 2026 세종사이버대학교 AI학과 「일상의 편리를 위한 AI서비스개발 공모전」 출품작</span>
+    <span class="links">
+      <a href="#howto">작동 원리</a>
+      <a href="#" id="helpBtn2">사용 안내</a>
+      <a href="#" id="privacyLink">개인정보 처리</a>
+    </span>
+  </div>
+</footer>
+
+<!-- ============ 사용 안내 모달 ============ -->
+<div class="overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal" style="position:relative">
+    <button class="x" data-close="helpOverlay" aria-label="닫기">✕</button>
+    <h3 id="helpTitle">이렇게 쓰면 돼요</h3>
+    <p class="sub">3분이면 충분합니다. 설치도, 로그인도 필요 없어요.</p>
+
+    <h4>1. 문서 준비하기</h4>
+    <p>계약서나 안내문의 <b>본문 글자를 복사</b>해 오세요. PDF라면 텍스트를 드래그해 복사하면 됩니다.
+      사진만 있다면 휴대폰의 ‘텍스트 추출(라이브 텍스트)’ 기능으로 글자를 뽑아 붙여넣으세요.</p>
+
+    <h4>2. 붙여넣고 ‘3줄로 해석하기’</h4>
+    <p>위 입력창에 붙여넣고 초록색 버튼을 누르면 3초 안에 결과가 나옵니다.
+      처음이라면 <b>예시 문서 4종</b>을 눌러 어떤 결과가 나오는지 먼저 볼 수 있어요.</p>
+
+    <h4>3. 결과 읽는 순서</h4>
+    <ul>
+      <li><b>① 3줄 요약</b> — 이 문서가 무엇이고, 가장 조심할 점과 가장 급한 일은 무엇인지.</li>
+      <li><b>② 위험 조항</b> — 빨간색(상)일수록 불리한 조항입니다. ‘원문’과 ‘쉬운 말’을 함께 보세요.</li>
+      <li><b>③ 체크리스트</b> — 해야 할 일을 하나씩 눌러 지우면 자동으로 저장됩니다.</li>
+      <li><b>④ 날짜·기한</b> — ‘캘린더에 저장’을 누르면 .ics 파일이 내려받아지고, 열면 휴대폰 캘린더에 등록됩니다.</li>
+    </ul>
+
+    <h4>4. 어르신·저시력자를 위한 기능</h4>
+    <p>위쪽 <b>큰 글씨</b> 버튼을 누르면 글자가 커지고, <b>읽어주기</b> 버튼을 누르면 결과를 소리로 읽어 줍니다.
+      필요하면 <b>인쇄 / PDF</b>로 종이에 출력할 수도 있어요.</p>
+
+    <h4>5. AI를 더 똑똑하게 (선택)</h4>
+    <p><b>AI 설정</b>에서 OpenAI 또는 Gemini API 키를 넣으면, 규칙 엔진이 찾은 내용을 생성형 AI가 더 자연스러운 쉬운 말로 다듬어 줍니다.
+      키를 넣지 않아도 모든 핵심 기능은 그대로 작동합니다.</p>
+
+    <div class="close-row"><button class="btn primary" data-close="helpOverlay">알겠어요</button></div>
+  </div>
+</div>
+
+<!-- ============ AI 설정 모달 ============ -->
+<div class="overlay" id="aiOverlay" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+  <div class="modal" style="position:relative; max-width:600px">
+    <button class="x" data-close="aiOverlay" aria-label="닫기">✕</button>
+    <h3 id="aiTitle">생성형 AI 연결 (선택)</h3>
+    <p class="sub">키를 넣지 않아도 기본 분석 엔진은 100% 작동합니다. 넣으면 문장이 더 부드러워집니다.</p>
+
+    <div class="form-row">
+      <label for="aiProvider">AI 제공자</label>
+      <select id="aiProvider" style="flex:1">
+        <option value="none">연결 안 함 (규칙 엔진만)</option>
+        <option value="openai">OpenAI (GPT)</option>
+        <option value="gemini">Google Gemini</option>
+      </select>
+    </div>
+    <div class="form-row" id="keyRow" style="display:none">
+      <label for="aiKey">API 키</label>
+      <input type="password" id="aiKey" placeholder="sk-… 또는 AIza…" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="form-row" id="modelRow" style="display:none">
+      <label for="aiModel">모델</label>
+      <input type="text" id="aiModel" placeholder="gpt-4o-mini" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="form-row">
+      <label style="min-width:0"><input type="checkbox" id="aiSave" checked> 이 브라우저에 저장</label>
+    </div>
+
+    <div class="status" id="aiStatus"></div>
+
+    <p style="font-size:.8rem; color:var(--ink3); margin-top:14px">
+      키는 이 브라우저(localStorage)에만 보관되며, 분석할 때 해당 AI 제공자에게만 전송됩니다.
+      공용 컴퓨터에서는 ‘이 브라우저에 저장’을 끄고 사용하세요.
+    </p>
+
+    <div class="close-row">
+      <button class="btn sm" id="aiClear" type="button">키 삭제</button>
+      <button class="btn primary" id="aiSaveBtn" type="button">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 개인정보 모달 ============ -->
+<div class="overlay" id="privacyOverlay" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+  <div class="modal" style="position:relative; max-width:620px">
+    <button class="x" data-close="privacyOverlay" aria-label="닫기">✕</button>
+    <h3 id="privacyTitle">개인정보 처리 안내</h3>
+    <p class="sub">이 서비스는 회원가입도, 서버 저장도 없습니다.</p>
+    <ul>
+      <li><b>문서 내용</b> — 브라우저 메모리에서만 분석되고 어디에도 저장·전송되지 않습니다. 창을 닫으면 사라집니다.</li>
+      <li><b>체크리스트</b> — ‘자동 저장’은 브라우저의 localStorage에만 저장되며 서버로 가지 않습니다.</li>
+      <li><b>AI 키</b> — 직접 입력한 경우에만 이 브라우저에 저장되고, 분석 시 해당 AI 제공자(OpenAI/Google)로 전송됩니다.</li>
+      <li><b>수집 항목</b> — 이름·연락처·이메일 등 개인정보를 수집하지 않습니다.</li>
+    </ul>
+    <p style="margin-top:12px">민감한 개인정보(주민등록번호 전체, 계좌번호 등)는 붙여넣기 전에 가린 뒤 사용하시길 권합니다.</p>
+    <div class="close-row"><button class="btn primary" data-close="privacyOverlay">확인</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+   0. 도우미
+   ========================================================= */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2 = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+
+let toastTimer = null;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* =========================================================
+   1. 예시 문서
+   ========================================================= */
+const SAMPLES = {
+  rent: {
+    title: '원룸 월세 계약서',
+    label: '전월세 계약서',
+    text: `주택임대차 표준계약서 (일부 조항 수정)
+
+임대인: 김○○ (이하 "갑")
+임차인: 이○○ (이하 "을")
+소재지: 서울특별시 관악구 봉천로 123, 3층 302호 (전용면적 23.5㎡)
+
+제1조 (목적) 갑은 위 주택을 을에게 임대하고 을은 이를 임차하여 주거용으로 사용한다.
+제2조 (보증금 및 차임) 보증금은 금 10,000,000원으로 하며, 월 차임은 금 550,000원으로 한다. 차임은 매월 25일까지 갑이 지정한 계좌로 입금하여야 한다. 관리비는 별도이며 매월 70,000원으로 한다.
+제3조 (계약기간) 임대차 기간은 2026년 1월 10일부터 2027년 1월 9일까지로 한다.
+제4조 (자동 갱신) 임차인이 계약기간 만료 2개월 전까지 갱신 거절의 의사를 서면으로 통지하지 아니한 경우, 동일한 조건으로 계약이 자동으로 갱신된 것으로 본다.
+제5조 (중도 해지) 임차인이 중도 해지를 요청하는 경우, 잔여 기간의 차임 2개월분을 위약금으로 지급하여야 하며, 임대인은 이를 보증금에서 공제할 수 있다.
+제6조 (수선 및 보수) 주택의 수선 및 보수는 원칙적으로 임차인의 부담으로 한다. 다만 구조상의 하자는 임대인이 부담한다.
+제7조 (원상복구) 임차인은 퇴거 시 도배·장판을 포함하여 임대 당시의 상태로 원상복구하여야 하며, 이를 이행하지 않은 경우 임대인이 임의로 공사한 후 그 비용 전액을 보증금에서 공제할 수 있다.
+제8조 (반려동물 및 흡연) 임차인은 임대인의 사전 동의 없이 반려동물을 사육하거나 실내에서 흡연할 수 없다. 이를 위반한 경우 임대인은 계약을 즉시 해지할 수 있다.
+제9조 (보증금 반환) 보증금은 계약 종료 및 목적물 인도와 동시에 반환한다. 다만 임대인은 미납 차임·관리비·손해배상액이 있는 경우 이를 정산한 후 반환할 수 있다.
+제10조 (분쟁) 본 계약과 관련한 분쟁은 갑의 소재지를 관할하는 법원을 전속 관할로 한다.`
+  },
+  work: {
+    title: '알바 근로계약서',
+    label: '근로계약서',
+    text: `단기근로계약서
+
+사업주: ○○카페 (이하 "사업주")
+근로자: 박○○ (이하 "근로자")
+근무장소: 서울 마포구 ○○로 45, 1층
+업무내용: 음료 제조 및 매장 정리
+
+제1조 (근로계약기간) 2026년 3월 2일부터 2026년 8월 31일까지로 한다.
+제2조 (근로시간) 1일 5시간, 주 5일 근무하며, 휴게시간은 근로 도중 30분을 부여한다. 근무표는 매주 목요일까지 다음 주 근무표를 게시하며, 근로자는 이에 따라야 한다.
+제3조 (임금) 시급은 10,500원으로 하며, 매월 10일에 전월분 급여를 지급한다. 주휴수당은 성실하게 근무한 근로자에 한하여 지급한다.
+제4조 (연장·휴일근로) 연장근로는 사업주의 사전 승인을 받은 경우에만 인정하며, 사전 승인이 없는 연장근무에 대해서는 임금을 지급하지 않는다.
+제5조 (교육비 공제) 근로자가 3개월 이내에 자발적으로 퇴사하는 경우, 채용 및 교육에 소요된 비용 100,000원을 최종 급여에서 공제한다.
+제6조 (업무 변경) 사업주는 경영상 필요에 따라 근로자의 업무와 근무장소를 변경할 수 있으며, 근로자는 이에 동의한 것으로 본다.
+제7조 (비밀유지) 근로자는 재직 중 및 퇴사 후에도 매장의 레시피, 거래처, 매출 정보를 외부에 공개할 수 없다.
+제8조 (퇴직금) 퇴직금은 계속 근로기간이 1년 이상인 근로자에게만 지급한다.
+제9조 (손해배상) 근로자의 고의 또는 과실로 기물을 파손한 경우, 근로자는 수리비 전액을 배상하여야 한다.`
+  },
+  medical: {
+    title: '병원 시술 후 안내문',
+    label: '의료 안내문',
+    text: `○○피부과 시술 후 주의사항 안내
+
+시술일: 2026년 5월 14일
+시술 내용: 레이저 토닝 및 진피 재생 시술
+
+1. 시술 후 48시간 동안 음주와 사우나, 찜질방 이용을 금지합니다.
+2. 시술 부위를 24시간 동안 세안하지 마시고, 3일간은 자외선 차단제를 반드시 바르십시오.
+3. 시술 후 2~3일간 붉은 기와 부기가 나타날 수 있으며, 이는 자연스러운 현상입니다.
+4. 처방받은 약은 1일 3회 식후 30분에 복용하십시오. 임의로 복용을 중단하지 마십시오.
+5. 시술 후 7일 이내에 격렬한 운동과 수영은 피하십시오.
+6. 아래 증상이 나타나면 즉시 내원하거나 병원으로 연락하십시오. (고열, 심한 통증, 물집, 진물, 시야 이상)
+7. 경과 확인을 위해 시술 후 2주 뒤(2026년 5월 28일) 내원하여 주십시오.
+8. 안내된 주의사항을 지키지 않아 발생한 문제에 대해서는 병원이 책임을 지지 않습니다.`
+  },
+  telecom: {
+    title: '휴대폰 개통 약정서',
+    label: '통신 약정서',
+    text: `이동통신 서비스 이용 약정 확인서
+
+고객명: 최○○
+개통일: 2026년 6월 1일
+요금제: 5G 프리미엄 89,000원 (월)
+단말기: ○○ 갤럭시 S26 256GB
+
+1. 본 약정은 개통일로부터 24개월간 유지되며, 약정 기간 중 해지 또는 요금제 하향 시 할인반환금(위약금)이 부과될 수 있습니다.
+2. 선택 요금제는 개통일로부터 6개월간 유지하여야 하며, 6개월 경과 후 변경이 가능합니다.
+3. 단말기 할부금은 36개월 분할 납부하며, 월 27,000원이 청구됩니다.
+4. 자동이체를 등록하지 않은 경우 월 3,000원의 요금 할인이 적용되지 않습니다.
+5. 약정 기간이 만료되면 별도의 통지 없이 동일 조건으로 자동 갱신되며, 갱신을 원하지 않는 경우 만료 30일 전까지 고객센터로 통지하여야 합니다.
+6. 부가서비스는 개통 시 자동으로 가입되며, 3개월 후부터 유료로 전환됩니다.
+7. 요금 연체 시 연체료가 부과되며, 2회 이상 연체 시 서비스 이용이 제한될 수 있습니다.
+8. 상담 과정에서 안내된 혜택은 프로모션 종료 시 별도 통지 없이 변경될 수 있습니다.`
+  }
+};
+
+/* =========================================================
+   2. 위험 조항 규칙 사전
+   level: high(상) / mid(중) / low(하)
+   ========================================================= */
+const RULES = [
+  /* ---------- 공통 ---------- */
+  {id:'penalty', re:/(위약금|위약\s*금|할인반환금|반환금)/, level:'high', types:['rent','work','telecom','general'],
+   title:'중간에 그만두면 돈을 더 내야 해요',
+   plain:'계약을 중간에 끝내면 정해진 돈(위약금)을 추가로 내야 해요. 얼마인지, 어떤 경우에 내는지 꼭 확인하세요.',
+   action:'위약금 액수와 발생 조건 확인하기'},
+  {id:'autorenew', re:/(자동\s*갱신|자동\s*연장|자동으로\s*갱신|묵시적\s*갱신|갱신된\s*것으로\s*본다)/, level:'high', types:['rent','telecom','general'],
+   title:'말하지 않으면 계약이 저절로 이어져요',
+   plain:'따로 통지하지 않으면 같은 조건으로 계약이 자동 연장돼요. 나가거나 바꾸려면 정해진 기간 전에 미리 알려야 해요.',
+   action:'자동 갱신 거절 기한을 캘린더에 저장하기'},
+  {id:'nolimit', re:/(일방적으로|임대인의\s*사정|갑의\s*판단|사업주의\s*판단|회사의\s*판단|별도\s*통지\s*없이|사전\s*통지\s*없이|임의로)/, level:'high', types:['rent','work','telecom','general'],
+   title:'상대방이 마음대로 정할 수 있어요',
+   plain:'상대방이 별도 안내 없이 조건을 바꾸거나 결정할 수 있다는 뜻이에요. 바뀌었을 때 나에게 불리해지지 않는지 확인하세요.',
+   action:'조건 변경 시 통지 방법을 서면으로 남기기'},
+  {id:'liability', re:/(책임을\s*지지\s*않|면책|손해배상|배상하여야|배상할\s*수|전액을\s*배상)/, level:'high', types:['rent','work','telecom','general'],
+   title:'손해를 나 혼자 떠안을 수 있어요',
+   plain:'문제가 생겼을 때 상대방은 책임지지 않고, 내가 손해를 물어야 할 수 있어요. 어디까지 내 책임인지 범위를 확인하세요.',
+   action:'배상 책임 범위와 면책 조항 확인하기'},
+  {id:'deduct', re:/(공제|몰수|돌려주지\s*않|반환하지\s*않|차감)/, level:'high', types:['rent','work','telecom','general'],
+   title:'돈을 돌려받지 못할 수 있어요',
+   plain:'내가 낸 돈에서 일부를 빼고 돌려줄 수 있다는 뜻이에요. 어떤 경우에 얼마나 빠지는지 미리 계산해 두세요.',
+   action:'공제 조건과 금액을 계약서에 명시하기'},
+  {id:'consent', re:/(동의한\s*것으로\s*본다|동의한 것으로 간주|이의가?\s*없는\s*것으로)/, level:'mid', types:['rent','work','telecom','general'],
+   title:'내가 동의한 것으로 처리돼요',
+   plain:'내가 따로 말하지 않아도 찬성한 것으로 본다는 뜻이에요. 나중에 “몰랐다”고 하기 어려우니 지금 확인하세요.'},
+  {id:'immediate', re:/(즉시\s*해지|즉시\s*종료|계약을\s*해지할\s*수\s*있다)/, level:'mid', types:['rent','work','telecom','general'],
+   title:'갑자기 계약이 끝날 수 있어요',
+   plain:'정해진 사유가 생기면 상대방이 바로 계약을 끝낼 수 있어요. 어떤 사유인지 확인하고, 그런 일이 생기지 않게 주의하세요.'},
+  {id:'fee', re:/(연체료|이자|과태료|범칙금|수수료|지체상금)/, level:'mid', types:['rent','work','telecom','general'],
+   title:'늦으면 추가 요금이 붙어요',
+   plain:'돈을 늦게 내면 이자나 연체료가 붙어요. 납부일을 꼭 지키고, 자동이체를 걸어두면 안전해요.',
+   action:'납부일 자동이체 등록하기'},
+  {id:'court', re:/(관할\s*법원|전속\s*관할|중재|분쟁)/, level:'low', types:['rent','work','telecom','general'],
+   title:'분쟁이 생기면 정해진 곳에서 다퉈요',
+   plain:'문제가 생겼을 때 어느 법원에서 다투는지 정해 둔 조항이에요. 먼 곳으로 정해져 있으면 나에게 불리할 수 있어요.'},
+  {id:'restore', re:/(원상복구|원상\s*복구|복구\s*비용)/, level:'mid', types:['rent','general'],
+   title:'원래 상태로 되돌려야 해요',
+   plain:'나갈 때 처음 상태로 고쳐 놔야 해요. 도배·장판까지 포함되면 비용이 커질 수 있으니 범위를 확인하세요.',
+   action:'퇴거 전 원상복구 범위 확인하기'},
+  {id:'repair', re:/(수선|보수|수리).{0,20}(임차인|을|세입자)\s*부담|(임차인|세입자)\s*부담/, level:'mid', types:['rent','general'],
+   title:'고치는 비용이 내 몫일 수 있어요',
+   plain:'집의 고장을 고치는 비용을 내가 내야 한다는 뜻이에요. 보일러·배관처럼 큰 수리는 원래 집주인 몫인 경우가 많아요.',
+   action:'수선 비용 부담 범위 확인하기'},
+  {id:'guarantee', re:/(연대\s*보증|보증인|연대보증인)/, level:'high', types:['rent','work','general'],
+   title:'다른 사람 빚까지 떠안을 수 있어요',
+   plain:'보증을 서면 그 사람이 갚지 못한 돈을 대신 갚아야 할 수 있어요. 서명 전에 정말 필요한지 꼭 생각해 보세요.'},
+  {id:'secret', re:/(비밀유지|기밀|외부에\s*공개할\s*수\s*없다)/, level:'mid', types:['work','general'],
+   title:'일한 내용을 밖에 말하면 안 돼요',
+   plain:'회사 정보나 일한 내용을 밖에 알리지 말라는 조항이에요. 퇴사 후에도 적용되면 새 직장에 불리할 수 있어요.'},
+  {id:'change', re:/(변경할\s*수\s*있으며|변경될\s*수\s*있|변경할\s*수\s*있다)/, level:'mid', types:['rent','work','telecom','general'],
+   title:'조건이 바뀔 수 있다고 해요',
+   plain:'업무·장소·요금 같은 조건이 바뀔 수 있다는 뜻이에요. 바뀔 때 나에게 미리 알려주는지 확인하세요.'},
+
+  /* ---------- 전월세 ---------- */
+  {id:'rent-return', re:/(보증금|차임|관리비).{0,40}(정산|반환)/, level:'mid', types:['rent'],
+   title:'보증금은 정산 후 돌려받아요',
+   plain:'미납 월세나 관리비, 손해배상금을 빼고 보증금을 돌려준다는 뜻이에요. 이사 전에 낼 돈이 없는지 정리해 두세요.',
+   action:'이사 전 미납 요금 정리하기'},
+  {id:'rent-pet', re:/(반려동물|애완동물|흡연|소음|층간)/, level:'mid', types:['rent'],
+   title:'생활 규칙을 어기면 계약이 끝날 수 있어요',
+   plain:'반려동물·흡연·소음 같은 규칙을 어기면 바로 계약이 해지될 수 있어요. 살면서 지킬 수 있는 조건인지 확인하세요.'},
+  {id:'rent-movein', re:/(전입신고|확정일자)/, level:'low', types:['rent'],
+   title:'전입신고·확정일자를 챙기세요',
+   plain:'이사한 날 바로 전입신고를 하고 확정일자를 받아야 보증금을 지킬 수 있어요. 하루만 늦어도 순위가 밀릴 수 있어요.',
+   action:'이사 당일 전입신고·확정일자 받기'},
+
+  /* ---------- 근로 ---------- */
+  {id:'work-holiday', re:/(주휴수당).{0,30}(성실|재량|한하여|지급하지|제외)|(성실).{0,20}(주휴수당)/, level:'high', types:['work'],
+   title:'주휴수당을 안 줄 수도 있다고 해요',
+   plain:'주휴수당은 조건을 채우면 법으로 정해진 수당이에요. “성실한 사람만” 같은 조건으로 빼는 것은 문제가 될 수 있어요.',
+   action:'주휴수당 지급 조건을 사장님께 확인하기'},
+  {id:'work-deduct', re:/(교육비|채용|훈련비).{0,30}(공제|청구)|(공제).{0,20}(급여)/, level:'high', types:['work'],
+   title:'월급에서 돈을 뺀다고 해요',
+   plain:'그만두면 교육비를 급여에서 뺀다는 조항이에요. 사용자가 급여에서 임의로 공제하는 것은 원칙적으로 허용되지 않아요.',
+   action:'급여 공제 조항에 서명하기 전 확인하기'},
+  {id:'work-ot', re:/(연장|휴일|야간).{0,40}(지급하지\s*않|미지급|인정하지\s*않)/, level:'high', types:['work'],
+   title:'연장수당을 안 준다고 해요',
+   plain:'사전 승인이 없으면 연장수당을 안 준다는 조항이에요. 실제로 일했다면 수당을 받아야 할 수 있으니 근무 기록을 남기세요.',
+   action:'연장근무 시간 기록해 두기'},
+  {id:'work-probation', re:/(수습|시용|인턴).{0,30}(기간|급여|임금)|(수습\s*기간)/, level:'mid', types:['work'],
+   title:'수습 기간 조건이 있어요',
+   plain:'처음 몇 달은 급여나 조건이 다를 수 있어요. 수습 기간이 얼마나 되는지, 급여가 얼마인지 확인하세요.'},
+  {id:'work-minimum', re:/(최저임금)/, level:'low', types:['work'],
+   title:'최저임금을 확인하세요',
+   plain:'시급이 올해 최저임금 이상인지 확인하세요. 최저임금보다 낮으면 그 자체로 문제가 될 수 있어요.',
+   action:'올해 최저임금과 내 시급 비교하기'},
+  {id:'work-insurance', re:/(4대\s*보험|사대보험|고용보험|산재보험)/, level:'low', types:['work'],
+   title:'4대보험 가입 여부를 확인하세요',
+   plain:'4대보험에 가입되면 병원비·실업급여 등에서 도움을 받을 수 있어요. 가입되지 않았다면 요청해 보세요.',
+   action:'4대보험 가입 여부 확인하기'},
+  {id:'work-contract', re:/(근로계약서).{0,20}(작성|교부|보관)|(계약서).{0,10}(1부|한\s*부)/, level:'low', types:['work'],
+   title:'계약서 한 부를 꼭 받으세요',
+   plain:'근로계약서는 나도 한 부를 받아야 해요. 서명만 하고 사본을 못 받으면 나중에 조건을 증명하기 어려워요.',
+   action:'근로계약서 사본 받아 보관하기'},
+
+  /* ---------- 의료 ---------- */
+  {id:'med-emergency', re:/(즉시\s*내원|즉시\s*방문|바로\s*병원|응급|고열|심한\s*통증|출혈)/, level:'high', types:['medical'],
+   title:'이런 증상이 나오면 바로 병원에 가세요',
+   plain:'안내된 증상이 나타나면 집에서 버티지 말고 바로 병원에 연락하거나 방문하세요. 시간이 늦으면 위험할 수 있어요.',
+   action:'병원 연락처를 휴대폰에 저장하기'},
+  {id:'med-forbid', re:/(금지|하지\s*마|피하십|삼가)/, level:'mid', types:['medical'],
+   title:'하면 안 되는 일이 있어요',
+   plain:'술·사우나·운동처럼 일정 기간 피해야 하는 행동이에요. 지키지 않으면 회복이 늦어지거나 부작용이 생길 수 있어요.',
+   action:'금지 기간을 캘린더에 저장하기'},
+  {id:'med-medicine', re:/(복용|처방|약을|투약)/, level:'mid', types:['medical'],
+   title:'약 복용 방법을 지켜주세요',
+   plain:'정해진 시간과 횟수대로 약을 먹어야 해요. 임의로 끊으면 재발하거나 효과가 떨어질 수 있어요.',
+   action:'복용 시간 알람 맞추기'},
+  {id:'med-visit', re:/(내원|재방문|경과\s*확인|다시\s*방문)/, level:'mid', types:['medical'],
+   title:'다시 병원에 가야 하는 날이 있어요',
+   plain:'경과를 확인하러 다시 와야 하는 날이에요. 이 날짜를 놓치면 치료 시기를 놓칠 수 있어요.',
+   action:'재방문일 캘린더에 저장하기'},
+  {id:'med-liability', re:/(책임을\s*지지\s*않|보증하지\s*않)/, level:'high', types:['medical'],
+   title:'병원이 책임지지 않는다고 해요',
+   plain:'주의사항을 지키지 않아 생긴 문제는 병원이 책임지지 않는다는 뜻이에요. 안내를 잘 지키고, 이상하면 바로 알리세요.'},
+
+  /* ---------- 통신 ---------- */
+  {id:'tel-period', re:/(약정).{0,30}(유지|개월)|(\d{2})\s*개월간?\s*유지/, level:'mid', types:['telecom'],
+   title:'정해진 기간 동안 요금제를 유지해야 해요',
+   plain:'약정 기간 안에 요금제를 낮추거나 바꾸면 위약금이 생길 수 있어요. 언제까지 유지해야 하는지 확인하세요.',
+   action:'약정 종료일 캘린더에 저장하기'},
+  {id:'tel-installment', re:/(할부|분할\s*납부|단말기\s*할부)/, level:'mid', types:['telecom'],
+   title:'휴대폰 값을 나눠서 내요',
+   plain:'단말기 값을 몇 달에 나눠 내는 조건이에요. 총 얼마인지, 이자가 붙는지 확인하세요.'},
+  {id:'tel-autopay', re:/(자동\s*이체|자동\s*결제|자동납부)/, level:'low', types:['telecom'],
+   title:'자동이체를 걸면 할인이 돼요',
+   plain:'자동이체를 등록하면 요금이 깎여요. 등록하지 않으면 매달 더 낼 수 있어요.',
+   action:'자동이체 등록하기'},
+  {id:'tel-addon', re:/(부가\s*서비스|부가서비스).{0,30}(자동|유료|전환)/, level:'mid', types:['telecom'],
+   title:'모르는 유료 서비스가 붙을 수 있어요',
+   plain:'처음엔 무료지만 몇 달 뒤 자동으로 유료가 되는 서비스예요. 필요 없으면 미리 해지하세요.',
+   action:'부가서비스 가입 내역 확인·해지하기'},
+  {id:'tel-late', re:/(연체).{0,30}(제한|해지|정지)/, level:'mid', types:['telecom'],
+   title:'요금을 밀리면 서비스가 끊길 수 있어요',
+   plain:'요금을 두 번 이상 밀리면 전화·인터넷이 정지될 수 있어요. 자동이체나 알림을 설정해 두세요.',
+   action:'요금 납부일 알림 설정하기'}
+];
+
+/* =========================================================
+   3. 어려운 말 사전
+   ========================================================= */
+const GLOSSARY = [
+  ['보증금', '집을 빌릴 때 맡기는 돈. 나갈 때 돌려받지만, 미납 요금이나 손해가 있으면 빼고 받아요.'],
+  ['차임', '월세. 집을 쓰는 값으로 매달 내는 돈이에요.'],
+  ['임대인', '집을 빌려주는 사람(집주인).'], ['임차인', '집을 빌리는 사람(세입자).'],
+  ['원상복구', '쓰던 물건을 처음 상태로 되돌려 놓는 것. 도배·장판까지 포함되면 돈이 많이 들어요.'],
+  ['위약금', '약속을 중간에 어겼을 때 내는 벌금 같은 돈.'],
+  ['할인반환금', '통신사에서 받은 할인을 돌려주는 돈. 흔히 “통신 위약금”이라고 불러요.'],
+  ['묵시적 갱신', '말하지 않아도 계약이 저절로 이어지는 것.'],
+  ['연대보증', '다른 사람이 갚지 못한 빚을 대신 갚을 책임을 지는 것.'],
+  ['공제', '줄 돈에서 일부를 빼는 것.'],
+  ['전속 관할', '분쟁이 생기면 정해진 한 곳의 법원에서만 다투는 것.'],
+  ['주휴수당', '일주일 동안 정해진 날을 다 일하면 하루치 임금을 더 주는 수당.'],
+  ['퇴직금', '1년 이상 일하고 그만두면 받는 돈.'],
+  ['수습 기간', '처음 일을 시작해 적응하는 기간. 급여가 다를 수 있어요.'],
+  ['최저임금', '법으로 정한 가장 낮은 시급. 이보다 적게 주면 안 돼요.'],
+  ['4대보험', '국민연금·건강보험·고용보험·산재보험. 가입되면 여러 혜택을 받아요.'],
+  ['용량', '약을 먹는 양과 횟수.'], ['투약', '약을 먹거나 주사하는 것.'],
+  ['복용', '약을 먹는 것. 정해진 시간과 횟수를 지켜야 효과가 있어요.'],
+  ['처방', '의사가 나에게 맞는 약을 정해 주는 것.'],
+  ['내원', '병원에 직접 가는 것. “내원하세요”는 “병원에 오세요”라는 뜻이에요.'],
+  ['시술', '수술만큼 크지 않은 의료 처치. 피부 치료 등이 여기에 해당해요.'],
+  ['경과', '치료가 어떻게 진행되고 있는지.'],
+  ['자동이체', '통장에서 돈이 자동으로 빠져나가는 것. 연체를 막아줘요.'],
+  ['약정 기간', '정해진 기간 동안 요금제나 조건을 지키기로 한 기간.'],
+  ['할부금', '물건 값을 나눠 낼 때 매달 내는 돈.'],
+  ['경과 확인', '치료가 잘 되고 있는지 다시 살펴보는 것.'],
+  ['약정', '정해진 기간 동안 조건을 지키기로 약속하는 것.'],
+  ['할부', '물건 값을 여러 달에 나눠 내는 것.'],
+  ['면책', '책임을 지지 않겠다고 정하는 것.'],
+  ['부가서비스', '기본 요금제에 추가로 붙는 유료 서비스.']
+];
+
+/* =========================================================
+   4. 문서 유형 판별
+   ========================================================= */
+const TYPE_INFO = {
+  rent:{label:'전월세 계약서', icon:'🏠', kw:['임대인','임차인','보증금','월세','차임','임대차','전세','관리비','전입신고','확정일자','원상복구']},
+  work:{label:'근로계약서', icon:'☕', kw:['근로자','사업주','임금','시급','주휴','퇴직금','근로계약','알바','근무','휴게시간','4대보험']},
+  medical:{label:'의료 안내문', icon:'🏥', kw:['시술','수술','복용','처방','내원','환자','병원','주의사항','경과','진료']},
+  telecom:{label:'통신 약정서', icon:'📱', kw:['약정','요금제','단말기','통신','할부','개통','고객센터','부가서비스','할인반환금']},
+  general:{label:'공고·안내문', icon:'📄', kw:['공고','모집','신청','접수','안내','지원','제출','마감']}
+};
+function detectType(text, forced){
+  if (forced && forced !== 'auto') return forced;
+  let best = 'general', bestScore = 0;
+  Object.keys(TYPE_INFO).forEach(k => {
+    let s = 0;
+    TYPE_INFO[k].kw.forEach(w => {
+      const m = text.match(new RegExp(w, 'g'));
+      if (m) s += m.length;
+    });
+    if (k === 'general') s *= 0.6;
+    if (s > bestScore) { bestScore = s; best = k; }
+  });
+  return best;
+}
+
+/* =========================================================
+   5. 문장 분리 · 날짜 · 금액 파싱
+   ========================================================= */
+function splitSentences(text){
+  const lines = text.replace(/\r/g, '').split('\n');
+  const out = [];
+  lines.forEach(line => {
+    const t = line.trim();
+    if (!t) return;
+    // 문장 부호 기준 1차 분리, 너무 짧은 조각은 붙임
+    const parts = t.split(/(?<=[.!?。])\s+/).map(s => s.trim()).filter(Boolean);
+    let buf = '';
+    parts.forEach(p => {
+      if (buf && buf.replace(/[^가-힣]/g, '').length < 4) buf += ' ' + p;
+      else { if (buf) out.push(buf); buf = p; }
+    });
+    if (buf) out.push(buf);
+  });
+  return out.filter(s => s.replace(/[^가-힣0-9]/g, '').length >= 2);
+}
+
+const MONTH_RE = /(20\d{2})\s*[년.\-\/]\s*(\d{1,2})\s*[월.\-\/]\s*(\d{1,2})\s*일?/g;
+const MD_RE = /(?:^|[^\d])(\d{1,2})\s*월\s*(\d{1,2})\s*일/g;
+
+function extractDates(text, sentences){
+  const found = [];
+  const seen = new Set();
+  const primaryYear = (text.match(/(20\d{2})\s*년/) || [])[1] || String(new Date().getFullYear());
+
+  function push(dateObj, raw, sentence, idx){
+    const key = dateObj.getFullYear() + '-' + pad2(dateObj.getMonth() + 1) + '-' + pad2(dateObj.getDate()) + '|' + (sentence || '').slice(0, 18);
+    if (seen.has(key)) return;
+    seen.add(key);
+    const after = text.slice(idx + raw.length, idx + raw.length + 6);
+    const before = text.slice(Math.max(0, idx - 10), idx);
+    let label;
+    if (/부터/.test(after)) label = '시작일';
+    else if (/시술일|수술일/.test(before)) label = '시술일';
+    else if (/개통일/.test(before)) label = '개통일';
+    else if (/계약일|체결일/.test(before)) label = '계약일';
+    else label = labelFor(sentence || '');
+    found.push({ date: dateObj, raw, sentence: sentence || '', label: label });
+  }
+
+  // 절대 날짜 (연도 포함)
+  let m;
+  const re1 = new RegExp(MONTH_RE.source, 'g');
+  while ((m = re1.exec(text)) !== null) {
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) continue;
+    const dt = new Date(y, mo - 1, d);
+    const sentence = sentenceAt(sentences, m.index, text);
+    push(dt, m[0].trim(), sentence, m.index);
+  }
+
+  // 월·일만 있는 날짜 (연도 생략)
+  const re2 = new RegExp(MD_RE.source, 'g');
+  while ((m = re2.exec(text)) !== null) {
+    const mo = +m[1], d = +m[2];
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) continue;
+    const near = text.slice(Math.max(0, m.index - 12), m.index);
+    if (/20\d{2}\s*[년.\-\/]\s*$/.test(near)) continue; // 위에서 처리됨
+    const idx = m.index + (m[0].length - m[0].trimStart().length);
+    const dt = new Date(+primaryYear, mo - 1, d);
+    const sentence = sentenceAt(sentences, idx, text);
+    push(dt, m[0].trim(), sentence, idx);
+  }
+
+  // 정렬
+  found.sort((a, b) => a.date - b.date);
+  return found;
+}
+
+function sentenceAt(sentences, index, text){
+  // 문장 목록에서 가장 잘 맞는 문장 찾기(간단히 위치 기반)
+  const before = text.slice(0, index);
+  const lineStart = before.lastIndexOf('\n') + 1;
+  const lineEndIdx = text.indexOf('\n', index);
+  const line = text.slice(lineStart, lineEndIdx === -1 ? text.length : lineEndIdx).trim();
+  return line.slice(0, 110);
+}
+
+function labelFor(sentence){
+  if (/(시작|개시|부터)/.test(sentence) && !/(까지)/.test(sentence)) return '시작일';
+  if (/(만료|종료|까지|반납|퇴거|이사)/.test(sentence)) return '종료·기한';
+  if (/(납부|지급|입금|청구|납기)/.test(sentence)) return '납부일';
+  if (/(내원|방문|검진|경과)/.test(sentence)) return '병원 방문일';
+  if (/(통지|신청|접수|제출|마감)/.test(sentence)) return '신청·통지 기한';
+  if (/(갱신|연장)/.test(sentence)) return '갱신 기한';
+  if (/(계약|체결|개통|시술)/.test(sentence)) return '기준일';
+  return '일정';
+}
+
+function fmtDate(d){
+  const w = ['일','월','화','수','목','금','토'][d.getDay()];
+  return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + w + ')';
+}
+function fmtShort(d){ return String(d.getFullYear()).slice(2) + '.' + (d.getMonth() + 1) + '.' + d.getDate(); }
+function fmtIcs(d){ return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()); }
+
+/* 상대 기한 */
+function extractRelative(text, sentences){
+  const out = [];
+  const re = /(\d+)\s*(일|주|개월)\s*(이내|전|후|안에|까지|동안)/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const n = +m[1], unit = m[2], rel = m[3];
+    const sentence = sentenceAt(sentences, m.index, text);
+    out.push({ n, unit, rel, sentence, raw: m[0] });
+  }
+  return out.slice(0, 8);
+}
+
+/* 금액 */
+function extractMoney(text){
+  const out = [];
+  const seen = new Set();
+  const re = /([0-9][0-9,\.]{2,})\s*(원|만원|만\s*원|억원|억\s*원)/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const raw = m[0].replace(/\s/g, '');
+    if (seen.has(raw)) continue;
+    seen.add(raw);
+    const ctx = text.slice(Math.max(0, m.index - 26), m.index).replace(/\n/g, ' ');
+    let label = '금액';
+    if (/보증금/.test(ctx)) label = '보증금';
+    else if (/(월\s*차임|월세|차임)/.test(ctx)) label = '월세';
+    else if (/관리비/.test(ctx)) label = '관리비';
+    else if (/시급/.test(ctx)) label = '시급';
+    else if (/임금|급여/.test(ctx)) label = '급여';
+    else if (/요금제|요금/.test(ctx)) label = '요금';
+    else if (/할부/.test(ctx)) label = '할부금';
+    else if (/위약금|공제|배상|비용/.test(ctx)) label = '위약금·비용';
+    out.push({ raw, label });
+  }
+  return out.slice(0, 8);
+}
+
+/* =========================================================
+   6. 분석 엔진
+   ========================================================= */
+function analyze(text, forcedType){
+  const clean = text.trim();
+  const type = detectType(clean, forcedType);
+  const sentences = splitSentences(clean);
+
+  /* --- 위험 조항 --- */
+  const risks = [];
+  const usedIds = new Set();
+  sentences.forEach(sentence => {
+    RULES.forEach(rule => {
+      if (usedIds.has(rule.id)) return;
+      if (rule.types && rule.types.indexOf(type) === -1) return;
+      if (rule.re.test(sentence)) {
+        usedIds.add(rule.id);
+        risks.push({
+          id: rule.id, level: rule.level, title: rule.title,
+          plain: rule.plain, action: rule.action || null,
+          quote: sentence.slice(0, 150)
+        });
+      }
+    });
+  });
+  const levelRank = { high: 0, mid: 1, low: 2 };
+  risks.sort((a, b) => levelRank[a.level] - levelRank[b.level]);
+  const riskTotal = risks.length;
+  const shown = risks.slice(0, 6);
+
+  /* --- 날짜 --- */
+  const dates = extractDates(clean, sentences);
+
+  // 통신: 개통일 + 약정 개월 → 약정 종료일 계산
+  if (type === 'telecom'){
+    const mm = clean.match(/(\d{1,2})\s*개월/);
+    const openEv = dates.find(d => d.label === '개통일');
+    if (mm && openEv){
+      const n = +mm[1];
+      const end = new Date(openEv.date.getFullYear(), openEv.date.getMonth() + n, openEv.date.getDate());
+      if (!dates.some(d => d.date.getTime() === end.getTime())){
+        dates.push({date: end, raw: '개통일 + ' + n + '개월', label: '약정 종료일', sentence: '약정 기간이 끝나는 날이에요. 이날 전에 바꾸면 위약금이 생길 수 있어요.'});
+        dates.sort((a,b) => a.date - b.date);
+      }
+    }
+  }
+  const relatives = extractRelative(clean, sentences);
+  const money = extractMoney(clean);
+
+  /* --- 사실 추출 --- */
+  const facts = extractFacts(clean, type);
+
+  /* --- 체크리스트 --- */
+  const todos = buildTodos(type, shown, sentences, dates, facts);
+
+  /* --- 3줄 요약 --- */
+  const summary = buildSummary(type, facts, shown, dates, relatives, todos, sentences, clean);
+
+  /* --- 용어 --- */
+  const terms = GLOSSARY.filter(([w]) => clean.indexOf(w) !== -1).slice(0, 10);
+
+  return {
+    type, typeLabel: TYPE_INFO[type].label, icon: TYPE_INFO[type].icon,
+    sentences: sentences.length, chars: clean.length,
+    risks: shown, riskTotal: riskTotal, dates, relatives, money, facts, todos, summary, terms,
+    text: clean, engine: 'rule'
+  };
+}
+
+/* --- 문서별 사실 --- */
+function extractFacts(text, type){
+  const t = text.replace(/\([^)]*\)/g, ' '); // 괄호 안 제목은 제외
+  const f = {};
+  const amount = (re) => { const m = t.match(re); return m ? (m[1] + (m[2] || '').replace(/\s/g, '')) : null; };
+  const grab = (re) => { const m = t.match(re); return m ? m[0].trim() : null; };
+
+  if (type === 'rent'){
+    f.deposit = amount(/보증금[^0-9]{0,10}([0-9][0-9,]{2,})\s*(만\s*원|만원|원)/);
+    f.rent = amount(/(?:월\s*차임|월세)[^0-9]{0,10}([0-9][0-9,]{2,})\s*(만\s*원|만원|원)/);
+    f.maintenance = amount(/관리비[^0-9]{0,10}([0-9][0-9,]{2,})\s*(만\s*원|만원|원)/);
+  }
+  if (type === 'work'){
+    f.wage = amount(/시급[^0-9]{0,10}([0-9][0-9,]{2,})\s*(만\s*원|만원|원)/);
+    f.hours = grab(/(1일|하루)\s*\d+\s*시간/);
+    f.days = grab(/주\s*\d+\s*일/);
+    f.payday = grab(/매월\s*\d{1,2}\s*일/);
+    f.workplace = grab(/근무장소\s*[:：]\s*([^\n]+)/);
+  }
+  if (type === 'medical'){
+    f.procedure = grab(/시술\s*내용\s*[:：]\s*([^\n]+)/);
+    f.forbidCount = (t.match(/(금지|하지\s*마|피하십|삼가)/g) || []).length;
+  }
+  if (type === 'telecom'){
+    f.plan = grab(/요금제\s*[:：]\s*([^\n]+)/);
+    f.term = grab(/\d{2}\s*개월(?:간)?\s*(?:유지|약정)/);
+  }
+  return f;
+}
+
+/* --- 체크리스트 --- */
+function buildTodos(type, risks, sentences, dates, facts){
+  const todos = [];
+  const norm = s => String(s).replace(/[\s.,·]/g, '');
+  function add(text, sub){
+    if (todos.length >= 7) return;
+    const k = norm(text);
+    for (const t of todos){
+      const k2 = norm(t.text);
+      if (k2.includes(k) || k.includes(k2)) return;
+      if (k.length > 5 && k2.length > 5 && k.slice(0, 6) === k2.slice(0, 6)) return;
+    }
+    todos.push({ text, sub: sub || '' });
+  }
+
+  // 1) 문서 유형 기본 할 일 (가장 중요)
+  const base = {
+    rent: [
+      ['이사 당일 전입신고·확정일자 받기', '보증금을 지키는 가장 중요한 첫 단계예요'],
+      ['계약서 사진 찍어 보관하기', '특약·수정 부분까지 모두 찍어 두세요'],
+      ['입금 계좌와 집주인 연락처 확인하기', '월세는 통장에 남게 이체하세요']
+    ],
+    work: [
+      ['근로계약서 사본 받아 보관하기', '서명만 하고 사본을 못 받으면 나중에 곤란해요'],
+      ['첫 급여일에 급여명세서 확인하기', '시급 × 근무시간이 맞는지 계산해 보세요'],
+      ['4대보험 가입 여부 확인하기', '가입되면 병원비·실업급여 혜택을 받아요']
+    ],
+    medical: [
+      ['처방약 복용 시간 알람 맞추기', '정해진 시간에 먹어야 효과가 있어요'],
+      ['병원 연락처를 휴대폰에 저장하기', '이상 증상이 생기면 바로 연락하세요'],
+      ['재방문일 캘린더에 등록하기', '경과 확인을 놓치지 마세요']
+    ],
+    telecom: [
+      ['약정 종료일을 캘린더에 저장하기', '종료 전에 바꾸면 위약금이 생겨요'],
+      ['부가서비스 가입 내역 확인하기', '모르는 유료 서비스는 해지하세요'],
+      ['자동이체 등록하기', '매달 할인과 연체 방지를 함께 챙겨요']
+    ],
+    general: [
+      ['신청·제출 마감일 캘린더에 저장하기', '마감이 지나면 다시 기회가 없을 수 있어요'],
+      ['필요 서류 목록 메모하기', '빠진 서류가 있으면 접수가 반려돼요']
+    ]
+  }[type] || [];
+  base.forEach(([t, s]) => add(t, s));
+
+  // 2) 위험 조항에서 나온 행동
+  risks.forEach(r => { if (r.action) add(r.action, '② 위험 조항 · ' + r.title); });
+
+  // 3) 문장에서 뽑은 의무
+  sentences.forEach(s => {
+    if (todos.length >= 7) return;
+    if (/(하여야\s*한다|해야\s*한다|하십시오|하세요|제출|신고|통지|납부|반환|준비|확인)/.test(s) && s.length < 90) {
+      let t = s.replace(/^[제\d\.\s\-\(\)]+/, '').replace(/[.。]$/, '').trim();
+      if (t.length > 44) t = t.slice(0, 42) + '…';
+      if (t.length > 8 && !/^(갑|을|임대인|임차인|사업주|근로자)\s*(은|는)/.test(t)) add(t, '문서에 적힌 의무 사항');
+    }
+  });
+  return todos.slice(0, 7);
+}
+
+/* --- 3줄 요약 --- */
+function buildSummary(type, facts, risks, dates, relatives, todos, sentences, text){
+  const lines = [];
+
+  if (type === 'rent'){
+    const dep = facts.deposit, rent = facts.rent;
+    const start = dates.length ? fmtShort(dates[0].date) : null;
+    const end = dates.length > 1 ? fmtShort(dates[dates.length - 1].date) : null;
+    lines.push({
+      html: (dep ? '보증금 <em>' + esc(dep) + '</em>' : '보증금 <em>확인 필요</em>') +
+            (rent ? ' · 월세 <em>' + esc(rent) + '</em>' : '') +
+            (start ? ' · <em>' + start + (end ? '~' + end : '') + '</em> 기간의 주택 임대차 계약이에요.' : ' 주택 임대차 계약이에요.'),
+      why: '내가 내는 돈과 사는 기간을 먼저 확인하세요.'
+    });
+  } else if (type === 'work'){
+    const wage = facts.wage;
+    const hours = facts.hours;
+    const start = dates.length ? fmtShort(dates[0].date) : null;
+    lines.push({
+      html: (wage ? '시급 <em>' + esc(wage) + '</em>' : '급여 <em>확인 필요</em>') +
+            (hours ? ' · ' + esc(hours) : '') + ' 일하는 근로계약이에요.' +
+            (start ? ' <em>' + start + '</em>부터 시작해요.' : ''),
+      why: '시급과 근무시간이 실제로 일할 조건과 같은지 비교하세요.'
+    });
+  } else if (type === 'medical'){
+    const proc = facts.procedure ? facts.procedure.replace(/^시술\s*내용\s*[:：]\s*/, '').trim() : '시술';
+    lines.push({
+      html: '<em>' + esc(proc) + '</em> 후 주의사항 안내문이에요. 지켜야 할 것 <em>' + (facts.forbidCount || 1) + '가지</em>가 적혀 있어요.',
+      why: '술·사우나·운동처럼 피해야 하는 행동을 먼저 확인하세요.'
+    });
+  } else if (type === 'telecom'){
+    const plan = facts.plan ? facts.plan.replace(/^요금제\s*[:：]\s*/, '').trim() : null;
+    const term = facts.term ? ' · ' + facts.term.replace(/\s+/g, ' ').trim() : '';
+    lines.push({
+      html: (plan ? '<em>' + esc(plan) + '</em> 요금제로 ' : '휴대폰 ') + '약정을 맺는 계약이에요' + esc(term) + '.',
+      why: '약정 기간과 위약금 조건을 먼저 확인하세요.'
+    });
+  } else {
+    lines.push({
+      html: '모두 <em>' + sentences.length + '문장</em>, <em>' + text.length.toLocaleString() + '자</em> 분량의 ' + esc(TYPE_INFO[type].label) + '이에요.',
+      why: '아래 요약과 경고를 순서대로 확인하세요.'
+    });
+  }
+
+  // 2번째 줄: 가장 위험한 조항
+  if (risks.length){
+    const top = risks[0];
+    lines.push({
+      html: '<em>' + esc(top.title) + '</em> — 이것이 가장 조심할 점이에요. ' + esc(top.plain.split('. ')[0].replace(/\.$/, '')) + '.',
+      why: '②번 카드에서 원문과 함께 확인하세요.'
+    });
+  } else {
+    lines.push({ html: '뚜렷하게 불리한 조항은 찾지 못했어요. 다만 원문을 한 번 더 읽어보세요.', why: '자동 분석이 모든 조항을 찾지는 못해요.' });
+  }
+
+  // 3번째 줄: 가장 급한 일정 + 먼저 할 일
+  const next = dates.filter(d => d.date >= today()).sort((a,b)=>a.date-b.date)[0] ||
+               dates.slice().sort((a,b)=>b.date-a.date)[0];
+  const firstTodo = todos.length ? todos[0].text : '원문을 한 번 더 읽기';
+  if (next){
+    const days = Math.round((next.date - today()) / 86400000);
+    if (days >= 0){
+      const dday = days > 0 && days <= 120 ? ' (D-' + days + ')' : (days === 0 ? ' (오늘)' : '');
+      lines.push({
+        html: '가장 급한 일정은 <em>' + fmtDate(next.date) + '</em>' + dday + ' ' + esc(next.label) + '이에요.',
+        why: '먼저 할 일 · ' + firstTodo + ' / ④번에서 캘린더에 바로 저장할 수 있어요.'
+      });
+    } else {
+      lines.push({
+        html: '문서에 적힌 가장 중요한 날짜는 <em>' + fmtDate(next.date) + '</em> ' + esc(next.label) + '이에요.',
+        why: '먼저 할 일 · ' + firstTodo + ' / ④번에서 캘린더에 바로 저장할 수 있어요.'
+      });
+    }
+  } else {
+    lines.push({
+      html: '문서에서 뚜렷한 날짜를 찾지 못했어요. 날짜가 있다면 직접 캘린더에 적어 두세요.',
+      why: '먼저 할 일 · ' + firstTodo
+    });
+  }
+
+  return lines.slice(0, 3);
+}
+
+/* =========================================================
+   7. .ics 생성
+   ========================================================= */
+function icsEscape(s){
+  return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+}
+function buildIcs(events){
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//EasyDoc AI//KO', 'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH', 'X-WR-CALNAME:쉬운말 AI 일정'
+  ];
+  events.forEach((ev, i) => {
+    const uid = 'easydoc-' + Date.now() + '-' + i + '@easydoc.local';
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    lines.push('BEGIN:VEVENT');
+    lines.push('UID:' + uid);
+    lines.push('DTSTAMP:' + stamp);
+    lines.push('DTSTART;VALUE=DATE:' + fmtIcs(ev.date));
+    lines.push('DTEND;VALUE=DATE:' + fmtIcs(new Date(ev.date.getTime() + 86400000)));
+    lines.push('SUMMARY:' + icsEscape('[쉬운말 AI] ' + ev.label + ' · ' + ev.title));
+    if (ev.desc) lines.push('DESCRIPTION:' + icsEscape(ev.desc));
+    lines.push('BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEscape('내일: ' + ev.label), 'END:VALARM');
+    lines.push('END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n');
+}
+function downloadIcs(events, filename){
+  const blob = new Blob(['\ufeff' + buildIcs(events)], {type: 'text/calendar;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename || '쉬운말AI-일정.ics';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+
+/* =========================================================
+   8. 상태 · 저장
+   ========================================================= */
+const LS = {
+  big: 'easydoc.bigfont.v1',
+  todo: 'easydoc.todos.v1',
+  ai: 'easydoc.ai.v1'
+};
+let current = null;
+
+function saveTodoState(){
+  if (!current) return;
+  const state = {};
+  $$('#todoList .todo input').forEach(inp => { state[inp.dataset.key] = inp.checked; });
+  try { localStorage.setItem(LS.todo, JSON.stringify({ doc: current.text.slice(0, 80), state })); } catch(e){}
+}
+function loadTodoState(){
+  try {
+    const raw = localStorage.getItem(LS.todo);
+    if (!raw) return {};
+    const obj = JSON.parse(raw);
+    if (!current || !obj.doc || obj.doc !== current.text.slice(0, 80)) return {};
+    return obj.state || {};
+  } catch(e){ return {}; }
+}
+
+/* =========================================================
+   9. 렌더링
+   ========================================================= */
+function render(result){
+  current = result;
+  const R = $('#result');
+  R.hidden = false;
+
+  const levelText = { high: '위험 높음', mid: '주의', low: '참고' };
+
+  // 상단 메타
+  $('#typeChip').textContent = result.icon + ' ' + result.typeLabel;
+  $('#mSent').textContent = result.sentences;
+  $('#mRisk').textContent = result.risks.length;
+  $('#mDate').textContent = result.dates.length;
+  $('#mTodo').textContent = result.todos.length;
+
+  // 1) 요약
+  const sum = $('#summaryLines');
+  sum.innerHTML = result.summary.map((l, i) =>
+    '<div class="sline"><span class="num">' + (i + 1) + '</span><div><p>' + l.html +
+    '<span class="why">' + esc(l.why) + '</span></p></div></div>'
+  ).join('');
+
+  // 2) 위험
+  const rl = $('#riskList');
+  const total = result.riskTotal || result.risks.length;
+  $('#riskCountChip').textContent = total > result.risks.length ? result.risks.length + '개 / 총 ' + total + '개' : total + '개';
+  if (!result.risks.length){
+    rl.innerHTML = '<div class="empty">뚜렷한 위험 조항을 찾지 못했어요. 그래도 원문은 꼭 한 번 확인하세요.</div>';
+  } else {
+    rl.innerHTML = result.risks.map(r =>
+      '<div class="risk ' + (r.level === 'high' ? 'high' : r.level === 'mid' ? 'mid' : 'low') + '">' +
+        '<div class="risk-top"><span class="badge">' + levelText[r.level] + '</span><h4>' + esc(r.title) + '</h4></div>' +
+        '<p class="quote">' + esc(r.quote) + '</p>' +
+        '<p class="plain">' + esc(r.plain) + '</p>' +
+        (r.level === 'high' ? '<p class="law">💡 원문이 법에서 정한 기준과 다를 수 있어요. 계약 전에 한 번 더 확인하세요.</p>' : '') +
+      '</div>'
+    ).join('') + (total > result.risks.length ? '<p class="note">📄 위험도 높은 순서로 ' + result.risks.length + '개를 보여드렸어요. 문서 전체에서는 ' + total + '개를 찾았습니다.</p>' : '');
+  }
+
+  // 3) 체크리스트
+  const saved = loadTodoState();
+  const tl = $('#todoList');
+  if (!result.todos.length){
+    tl.innerHTML = '<div class="empty">이 문서에서는 특별한 할 일을 찾지 못했어요.</div>';
+  } else {
+    tl.innerHTML = result.todos.map((t, i) => {
+      const key = 'k' + i + '_' + t.text.slice(0, 12).replace(/\s/g, '');
+      const checked = saved[key] ? ' checked' : '';
+      return '<label class="todo"><input type="checkbox" data-key="' + esc(key) + '"' + checked + '>' +
+        '<span class="box" aria-hidden="true"></span>' +
+        '<span class="txt">' + esc(t.text) + (t.sub ? '<small>' + esc(t.sub) + '</small>' : '') + '</span></label>';
+    }).join('');
+  }
+  updateProgress();
+
+  // 4) 일정
+  const dl = $('#dateList');
+  if (!result.dates.length){
+    dl.innerHTML = '<div class="empty">문서에서 날짜를 찾지 못했어요. 있다면 직접 캘린더에 적어 두세요.</div>';
+    $('#icsAllBtn').disabled = true;
+  } else {
+    $('#icsAllBtn').disabled = false;
+    dl.innerHTML = result.dates.map((d, i) =>
+      '<div class="daterow">' +
+        '<span class="when">' + esc(fmtDate(d.date).replace(/\(\w\)/, '<small>$&</small>')) + '</span>' +
+        '<span class="what"><b>' + esc(d.label) + '</b><span>' + esc(d.raw + ' · ' + d.sentence.slice(0, 60)) + '</span></span>' +
+        '<button class="btn sm no-print" data-ics="' + i + '" type="button">📅 저장</button>' +
+      '</div>'
+    ).join('');
+  }
+
+  // 금액
+  const mw = $('#moneyWrap'), ml = $('#moneyList');
+  if (result.money.length){
+    mw.style.display = '';
+    ml.innerHTML = result.money.map(m =>
+      '<div class="m"><b>' + esc(m.raw) + '</b><span>' + esc(m.label) + '</span></div>'
+    ).join('');
+  } else { mw.style.display = 'none'; ml.innerHTML = ''; }
+
+  // 5) 용어
+  const termCard = $('#termCard'), tml = $('#termList');
+  if (result.terms.length){
+    termCard.style.display = '';
+    tml.innerHTML = result.terms.map(([w, mean]) =>
+      '<details class="term"><summary>' + esc(w) + '</summary><p>' + esc(mean) + '</p></details>'
+    ).join('');
+  } else { termCard.style.display = 'none'; }
+
+  // 엔진 뱃지
+  $('#engineBadge').textContent = result.engine === 'ai' ? '생성형 AI 보정' : '규칙 엔진';
+
+  R.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+function updateProgress(){
+  const all = $$('#todoList .todo input');
+  const done = all.filter(i => i.checked).length;
+  $('#progText').textContent = done + ' / ' + all.length + ' 완료';
+  $('#progBar').style.width = all.length ? (done / all.length * 100) + '%' : '0%';
+}
+
+/* =========================================================
+   10. 읽어주기 (Web Speech API)
+   ========================================================= */
+let speaking = false;
+function buildSpeechText(r){
+  let parts = [];
+  parts.push('3줄 요약입니다.');
+  r.summary.forEach((l, i) => {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = l.html;
+    parts.push((i + 1) + '번. ' + tmp.textContent.trim());
+  });
+  if (r.risks.length){
+    parts.push('놓치면 손해 보는 조항입니다.');
+    r.risks.slice(0, 4).forEach((x, i) => parts.push((i + 1) + '. ' + x.title + '. ' + x.plain));
+  }
+  if (r.todos.length){
+    parts.push('해야 할 일입니다.');
+    r.todos.forEach((t, i) => parts.push((i + 1) + '. ' + t.text));
+  }
+  if (r.dates.length){
+    parts.push('날짜와 기한입니다.');
+    r.dates.slice(0, 5).forEach(d => parts.push(fmtDate(d.date) + ', ' + d.label));
+  }
+  parts.push('이상입니다.');
+  return parts.join(' ');
+}
+function speak(text, btn){
+  if (!('speechSynthesis' in window)){ toast('이 브라우저는 읽어주기를 지원하지 않아요.'); return; }
+  if (speaking){ window.speechSynthesis.cancel(); speaking = false; if (btn) btn.classList.remove('on'); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ko-KR'; u.rate = 0.95; u.pitch = 1;
+  const voices = window.speechSynthesis.getVoices();
+  const ko = voices.find(v => /ko[-_]KR/i.test(v.lang));
+  if (ko) u.voice = ko;
+  u.onend = () => { speaking = false; if (btn) btn.classList.remove('on'); };
+  u.onerror = () => { speaking = false; if (btn) btn.classList.remove('on'); };
+  speaking = true;
+  if (btn) btn.classList.add('on');
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(u);
+}
+
+/* =========================================================
+   11. 복사 / 인쇄
+   ========================================================= */
+function resultToText(r){
+  const plain = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent; };
+  let out = '【쉬운말 AI 해석 결과】\n\n■ 3줄 요약\n';
+  r.summary.forEach((l, i) => { out += (i + 1) + '. ' + plain(l.html).trim() + '\n'; });
+  out += '\n■ 놓치면 손해 보는 조항 (' + r.risks.length + '개)\n';
+  r.risks.forEach(x => {
+    out += '· [' + ({high:'상',mid:'중',low:'하'}[x.level]) + '] ' + x.title + '\n  쉬운 말: ' + x.plain + '\n  원문: ' + x.quote + '\n';
+  });
+  out += '\n■ 해야 할 일\n';
+  r.todos.forEach((t, i) => { out += (i + 1) + '. ' + t.text + (t.sub ? ' (' + t.sub + ')' : '') + '\n'; });
+  out += '\n■ 날짜·기한\n';
+  r.dates.forEach(d => { out += '· ' + fmtDate(d.date) + ' — ' + d.label + ' (' + d.raw + ')\n'; });
+  out += '\n※ 참고용 요약입니다. 중요한 계약은 전문가와 상담하세요.\n';
+  return out;
+}
+
+/* =========================================================
+   12. 생성형 AI 연동 (선택)
+   ========================================================= */
+function getAiCfg(){
+  try { return JSON.parse(localStorage.getItem(LS.ai) || 'null'); } catch(e){ return null; }
+}
+async function aiRefine(result){
+  const cfg = getAiCfg();
+  if (!cfg || !cfg.key || cfg.provider === 'none') return null;
+
+  const prompt = [
+    '너는 어려운 계약서·안내문을 아주 쉬운 한국어로 풀어주는 도우미다.',
+    '아래 문서를 읽고 JSON만 출력해라. 설명 문장 없이 JSON 객체 하나만.',
+    '{"summary":["3줄 요약 1","2","3"],"risks":[{"title":"짧은 제목","plain":"쉬운 말 설명","level":"high|mid|low","quote":"원문 문장"}],"todos":["할 일"]}',
+    'summary는 정확히 3문장, 각 40자 안팎. risks는 최대 5개, 반드시 문서에 실제로 있는 내용만. todos는 최대 6개.',
+    '어려운 한자어 대신 일상어를 써라. 과장하지 말고, 법률 자문이 아니라는 전제를 유지해라.',
+    '', '문서:', result.text.slice(0, 5000)
+  ].join('\n');
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    let url, body, headers = {'Content-Type': 'application/json'};
+    if (cfg.provider === 'openai'){
+      url = 'https://api.openai.com/v1/chat/completions';
+      headers['Authorization'] = 'Bearer ' + cfg.key;
+      body = JSON.stringify({
+        model: cfg.model || 'gpt-4o-mini',
+        messages: [{role: 'user', content: prompt}],
+        temperature: 0.2,
+        response_format: {type: 'json_object'}
+      });
+    } else {
+      const model = cfg.model || 'gemini-2.0-flash';
+      url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(cfg.key);
+      body = JSON.stringify({
+        contents: [{parts: [{text: prompt}]}],
+        generationConfig: {temperature: 0.2, responseMimeType: 'application/json'}
+      });
+    }
+    const res = await fetch(url, {method: 'POST', headers, body, signal: ctrl.signal});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    let raw = '';
+    if (cfg.provider === 'openai') raw = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    else raw = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts.map(p => p.text || '').join('');
+    if (!raw) throw new Error('빈 응답');
+    const json = JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```$/, '').trim());
+    return json;
+  } catch (e){
+    console.warn('AI 보정 실패:', e);
+    return {error: String(e.message || e)};
+  } finally { clearTimeout(timer); }
+}
+function mergeAi(result, ai){
+  if (!ai || ai.error) return false;
+  let changed = false;
+  if (Array.isArray(ai.summary) && ai.summary.length){
+    const whys = ['문서의 핵심 조건이에요.', '가장 조심할 부분이에요.', '지금 해야 할 일이에요.'];
+    result.summary = ai.summary.slice(0, 3).map((s, i) => ({html: esc(s), why: whys[i] || ''}));
+    changed = true;
+  }
+  if (Array.isArray(ai.risks) && ai.risks.length){
+    const mapped = ai.risks.slice(0, 5).map((r, i) => ({
+      id: 'ai' + i, level: ['high','mid','low'].includes(r.level) ? r.level : 'mid',
+      title: r.title || '확인이 필요한 조항', plain: r.plain || '', quote: r.quote || '', action: null
+    }));
+    result.risks = mapped;
+    changed = true;
+  }
+  if (Array.isArray(ai.todos) && ai.todos.length){
+    result.todos = ai.todos.slice(0, 7).map(t => ({text: String(t), sub: 'AI가 정리한 할 일'}));
+    changed = true;
+  }
+  if (changed) result.engine = 'ai';
+  return changed;
+}
+
+/* =========================================================
+   13. 이벤트 연결
+   ========================================================= */
+const docEl = $('#doc');
+const counter = $('#counter');
+
+docEl.addEventListener('input', () => {
+  counter.textContent = docEl.value.length.toLocaleString() + '자';
+});
+
+$$('.sample').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.sample;
+    const s = SAMPLES[key];
+    if (!s) return;
+    docEl.value = s.text;
+    counter.textContent = s.text.length.toLocaleString() + '자';
+    $('#docType').value = 'auto';
+    runAnalysis();
+  });
+});
+
+$('#clearBtn').addEventListener('click', () => {
+  docEl.value = '';
+  counter.textContent = '0자';
+  $('#result').hidden = true;
+  docEl.focus();
+});
+
+const analyzeBtn = $('#analyzeBtn');
+let running = false;
+async function runAnalysis(){
+  const text = docEl.value.trim();
+  if (text.length < 30){
+    toast('문서 내용을 30자 이상 붙여넣어 주세요.');
+    docEl.focus();
+    return;
+  }
+  if (running) return;
+  running = true;
+  analyzeBtn.disabled = true;
+  const original = analyzeBtn.innerHTML;
+  analyzeBtn.innerHTML = '<span aria-hidden="true">⏳</span> 분석 중…';
+  try {
+    const forced = $('#docType').value;
+    const result = analyze(text, forced);
+    render(result);
+
+    // AI 보정 (설정이 있으면)
+    const cfg = getAiCfg();
+    if (cfg && cfg.key && cfg.provider !== 'none'){
+      const ai = await aiRefine(result);
+      if (ai && !ai.error && mergeAi(result, ai)){
+        render(result);
+        toast('생성형 AI가 문장을 다듬었어요.');
+      } else if (ai && ai.error){
+        toast('AI 연결에 실패해 기본 엔진으로 분석했어요.');
+      }
+    }
+  } finally {
+    running = false;
+    analyzeBtn.disabled = false;
+    analyzeBtn.innerHTML = original;
+  }
+}
+analyzeBtn.addEventListener('click', runAnalysis);
+
+docEl.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runAnalysis();
+});
+
+// 체크리스트
+$('#todoList').addEventListener('change', e => {
+  if (e.target.matches('input[type=checkbox]')){
+    updateProgress();
+    saveTodoState();
+  }
+});
+$('#resetTodo').addEventListener('click', () => {
+  $$('#todoList .todo input').forEach(i => { i.checked = false; });
+  updateProgress(); saveTodoState(); toast('체크리스트를 초기화했어요.');
+});
+
+// 날짜 저장
+$('#dateList').addEventListener('click', e => {
+  const btn = e.target.closest('[data-ics]');
+  if (!btn || !current) return;
+  const d = current.dates[+btn.dataset.ics];
+  if (!d) return;
+  downloadIcs([{date: d.date, label: d.label, title: current.typeLabel, desc: d.sentence}],
+    '쉬운말AI-' + fmtIcs(d.date) + '.ics');
+  toast('캘린더 파일을 내려받았어요. 열면 일정이 등록됩니다.');
+});
+$('#icsAllBtn').addEventListener('click', () => {
+  if (!current || !current.dates.length) return;
+  const events = current.dates.map(d => ({date: d.date, label: d.label, title: current.typeLabel, desc: d.sentence}));
+  downloadIcs(events, '쉬운말AI-일정-' + current.dates.length + '건.ics');
+  toast(current.dates.length + '개 일정을 담은 캘린더 파일을 내려받았어요.');
+});
+
+// 읽어주기 / 복사 / 인쇄
+$('#speakBtn').addEventListener('click', () => {
+  if (!current) return;
+  speak(buildSpeechText(current), $('#speakBtn'));
+});
+$('#speakAllBtn').addEventListener('click', () => {
+  if (!current){ toast('먼저 문서를 분석해 주세요.'); return; }
+  speak(buildSpeechText(current), $('#speakAllBtn'));
+});
+$('#copyBtn').addEventListener('click', async () => {
+  if (!current) return;
+  const txt = resultToText(current);
+  try {
+    await navigator.clipboard.writeText(txt);
+    toast('결과를 복사했어요.');
+  } catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+    toast('결과를 복사했어요.');
+  }
+});
+$('#printBtn').addEventListener('click', () => window.print());
+
+// 큰 글씨
+const fontBtn = $('#fontBtn');
+function applyBig(on){
+  document.documentElement.classList.toggle('large', on);
+  fontBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  try { localStorage.setItem(LS.big, on ? '1' : '0'); } catch(e){}
+}
+fontBtn.addEventListener('click', () => applyBig(!document.documentElement.classList.contains('large')));
+try { if (localStorage.getItem(LS.big) === '1') applyBig(true); } catch(e){}
+
+// 모달
+function openModal(id){ $('#' + id).classList.add('open'); }
+function closeModal(id){ $('#' + id).classList.remove('open'); }
+$('#helpBtn').addEventListener('click', () => openModal('helpOverlay'));
+$('#helpBtn2').addEventListener('click', e => { e.preventDefault(); openModal('helpOverlay'); });
+$('#privacyLink').addEventListener('click', e => { e.preventDefault(); openModal('privacyOverlay'); });
+$$('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
+$$('.overlay').forEach(ov => ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('open'); }));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') $$('.overlay.open').forEach(o => o.classList.remove('open'));
+});
+
+// AI 설정
+const aiProvider = $('#aiProvider'), aiKey = $('#aiKey'), aiModel = $('#aiModel');
+function syncAiForm(){
+  const p = aiProvider.value;
+  $('#keyRow').style.display = p === 'none' ? 'none' : 'flex';
+  $('#modelRow').style.display = p === 'none' ? 'none' : 'flex';
+  aiModel.placeholder = p === 'gemini' ? 'gemini-2.0-flash' : 'gpt-4o-mini';
+}
+aiProvider.addEventListener('change', syncAiForm);
+$('#aiBtn').addEventListener('click', () => {
+  const cfg = getAiCfg();
+  if (cfg){
+    aiProvider.value = cfg.provider || 'none';
+    aiKey.value = cfg.key || '';
+    aiModel.value = cfg.model || '';
+  }
+  syncAiForm();
+  $('#aiStatus').className = 'status';
+  openModal('aiOverlay');
+});
+$('#aiSaveBtn').addEventListener('click', () => {
+  const p = aiProvider.value;
+  const st = $('#aiStatus');
+  if (p === 'none'){
+    localStorage.removeItem(LS.ai);
+    st.className = 'status show ok'; st.textContent = 'AI 연결을 끄고 기본 엔진만 사용합니다.';
+    toast('기본 엔진으로 설정했어요.');
+    return;
+  }
+  if (!aiKey.value.trim()){
+    st.className = 'status show err'; st.textContent = 'API 키를 입력해 주세요.';
+    return;
+  }
+  const cfg = {provider: p, key: aiKey.value.trim(), model: aiModel.value.trim()};
+  if ($('#aiSave').checked){
+    try { localStorage.setItem(LS.ai, JSON.stringify(cfg)); } catch(e){}
+  }
+  st.className = 'status show ok'; st.textContent = '저장했어요. 다음 분석부터 AI가 문장을 다듬습니다.';
+  toast('AI 설정을 저장했어요.');
+});
+$('#aiClear').addEventListener('click', () => {
+  localStorage.removeItem(LS.ai);
+  aiKey.value = ''; aiProvider.value = 'none'; syncAiForm();
+  const st = $('#aiStatus');
+  st.className = 'status show ok'; st.textContent = '저장된 키를 삭제했어요.';
+});
+
+// 첫 방문: 입력창 자동 포커스 (모바일 제외)
+if (window.innerWidth > 880) setTimeout(() => docEl.focus({preventScroll: true}), 400);
+
+// 음성 목록 미리 로드
+if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
+
+})();
+</script>
+</body>
+</html>
